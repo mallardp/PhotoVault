@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhotoVault — organize your phone photos by year and place</title>
+<meta name="description" content="Free Windows app: import photos from your Android phone or any folder and sort them into Year / Country / City folders. Offline, private, with preview and undo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c6cff'/%3E%3Cstop offset='1' stop-color='%233ec5ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M16 25h8l4-6h8l4 6h8v22H16z' fill='none' stroke='white' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='35' r='6.5' fill='none' stroke='white' stroke-width='4.5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #171a23; --panel-2: #1d212c; --line: #262b38;
+    --text: #e8eaf0; --text-2: #a3a9b8; --text-3: #6c7385;
+    --accent: #7c6cff; --accent-2: #3ec5ff; --ok: #35d39a; --warn: #ffb547;
+    --grad: linear-gradient(135deg, #7c6cff 0%, #3ec5ff 100%);
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); }
+  a { color: var(--accent-2); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 72px 0 56px; text-align: center; }
+  .logo { width: 76px; height: 76px; margin: 0 auto 22px; }
+  h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.02em; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: var(--text-2); max-width: 640px; margin: 0 auto 32px; }
+  .dl { display: inline-flex; align-items: center; gap: 10px; padding: 15px 28px; border-radius: 14px; background: var(--grad);
+        color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; box-shadow: 0 10px 30px rgba(124, 108, 255, .35); }
+  .dl:hover { filter: brightness(1.08); }
+  .meta { color: var(--text-3); font-size: 14px; margin-top: 14px; }
+  h2 { font-size: 26px; margin: 0 0 20px; letter-spacing: -.01em; }
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--text-2); font-size: 15px; }
+  .tree { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; font: 14px/1.75 var(--mono);
+          color: var(--text-2); overflow-x: auto; white-space: pre; }
+  .tree b { color: var(--text); font-weight: 600; }
+  .tree i { color: var(--text-3); font-style: normal; }
+  ol { padding-left: 22px; color: var(--text-2); }
+  ol li { margin-bottom: 10px; }
+  ol b { color: var(--text); }
+  .note { background: rgba(255, 181, 71, .08); border: 1px solid rgba(255, 181, 71, .3); border-radius: 12px; padding: 14px 18px; color: var(--text-2); font-size: 15px; }
+  .note b { color: var(--warn); }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--text-2); margin: 10px 0 0; font-size: 15px; }
+  code { font-family: var(--mono); font-size: .92em; background: var(--panel-2); padding: 1px 6px; border-radius: 6px; }
+  footer { padding: 36px 0 56px; color: var(--text-3); font-size: 14px; text-align: center; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#3ec5ff"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#g)"/><path d="M16 25h8l4-6h8l4 6h8v22H16z" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="35" r="6.5" fill="none" stroke="#fff" stroke-width="4.5"/></svg>
+  <h1>Your photos, sorted by <span>year and place</span></h1>
+  <p class="lead">PhotoVault imports the photos from your Android phone or any folder and puts them in clean
+    <b>Year / Country / City</b> folders, on your own PC. You see the result before anything is copied, and you can undo it.</p>
+  <a class="dl" id="dl" href="#">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+    Download for Windows</a>
+  <div class="meta" id="ver">Free · Windows 10 and 11 (64-bit) · English &amp; French</div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card"><h3>Preview first</h3><p>See the whole folder tree before anything is written. Change a setting and the preview updates instantly.</p></div>
+      <div class="card"><h3>Never imports twice</h3><p>Photos already in your vault are recognised by their content, even renamed or moved, and skipped.</p></div>
+      <div class="card"><h3>Places, offline</h3><p>Country and city come from each photo's GPS position, looked up on your PC. No account, no upload.</p></div>
+      <div class="card"><h3>Similar photos</h3><p>Bursts and edited copies are grouped side by side: choose which ones to keep. Nothing is deleted.</p></div>
+      <div class="card"><h3>Apps &amp; screenshots apart</h3><p>WhatsApp pictures, downloads and screenshots get their own folders inside each year.</p></div>
+      <div class="card"><h3>Full undo</h3><p>Every import or reorganization can be undone from the Vault page.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What your vault looks like</h2>
+<div class="tree"><b>Vault/</b>
+├── <b>2024/</b>
+│   ├── France/Île-de-France/<b>Paris/</b>2024_08_15_Photo_143012.jpg
+│   ├── Japan/<b>Tokyo/</b>
+│   ├── Media/Pictures/2024_08_15_WhatsApp_093044.jpg   <i>← app files</i>
+│   ├── Screenshots/2024_12_05_Screenshot_125420.png
+│   ├── Favorites/Holidays/                             <i>← copies of your phone albums</i>
+│   └── Unknown_Location/                               <i>← photos without GPS</i>
+├── <b>2023/</b>…
+└── Unknown_Date/</div>
+  </section>
+
+  <section>
+    <h2>Install</h2>
+    <ol>
+      <li><b>Download</b> <code>PhotoVault-Setup.exe</code> with the button above and open it.</li>
+      <li>Windows may show <b>“Windows protected your PC”</b>: click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Follow the installer (no administrator rights needed). PhotoVault then appears in the Start menu.</li>
+    </ol>
+    <p class="note"><b>Why the warning?</b> PhotoVault is a free app made by an individual and isn't signed with a paid certificate,
+      so Windows doesn't know it yet. The app works entirely on your PC; the source code is public on
+      <a id="repo" href="#">GitHub</a>.</p>
+  </section>
+
+  <section>
+    <h2>Import straight from your phone</h2>
+    <ol>
+      <li>Install Google's free <a href="https://developer.android.com/tools/releases/platform-tools">SDK Platform-Tools for Windows</a>
+        and unzip it, for example in your Downloads folder. PhotoVault finds it automatically.</li>
+      <li>On the phone: <i>Settings › About phone</i>, tap <b>Build number</b> 7 times, then turn on
+        <b>USB debugging</b> in <i>System › Developer options</i>.</li>
+      <li>Plug in the USB cable, unlock the phone and tap <b>Allow</b>.</li>
+    </ol>
+    <p style="color:var(--text-2)">Not needed to import from a folder, an SD card or a USB drive.</p>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>Are my photos sent anywhere?</summary>
+      <p>No. Everything happens on your PC. Places are looked up offline by default; an optional, more precise online lookup
+        (OpenStreetMap) sends only GPS positions, never photos.</p></details>
+    <details><summary>Does it delete or change my originals?</summary>
+      <p>Importing copies your photos and leaves the phone or folder as it is (you can choose to move them instead).
+        Similar photos you don't keep are only set aside, never deleted.</p></details>
+    <details><summary>Where is my data stored?</summary>
+      <p>Each vault has a hidden <code>.photovault</code> folder with its history (used for undo). Your settings are in
+        <code>%APPDATA%\PhotoVault</code> and a rebuildable cache in <code>%LOCALAPPDATA%\PhotoVault</code>.
+        Uninstalling leaves your vaults and settings in place.</p></details>
+    <details><summary>Does it work with iPhone or on Mac?</summary>
+      <p>PhotoVault runs on Windows. iPhone photos can be imported from a folder (copy them to the PC first);
+        direct phone import is for Android.</p></details>
+  </section>
+</main>
+
+<footer class="wrap">
+  PhotoVault · <a id="rel" href="#">All versions</a> · <a id="src" href="#">Source code</a><br>
+  Place names © <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) and
+  © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+</footer>
+
+<script>
+  // Works on any <owner>.github.io/<repo>/ address: the links follow the repository the page is published from.
+  const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "";
+  const repo = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (owner && repo) {
+    const base = `https://github.com/${owner}/${repo}`;
+    document.getElementById("dl").href = `${base}/releases/latest/download/PhotoVault-Setup.exe`;
+    for (const id of ["repo", "src"]) document.getElementById(id).href = base;
+    document.getElementById("rel").href = `${base}/releases`;
+    fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`)
+      .then(r => r.ok ? r.json() : null)
+      .then(r => { if (r?.tag_name) document.getElementById("ver").textContent =
+        `Version ${r.tag_name.replace(/^v/, "")} · Free · Windows 10 and 11 (64-bit) · English & French`; })
+      .catch(() => {});
+  }
+</script>
+</body>
+</html>

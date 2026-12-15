@@ -6,7 +6,8 @@ Local-first Windows desktop app that imports photos from an Android phone (ADB) 
 
 ## Quick start
 
-**Ready-made app:** run `dist\PhotoVault\PhotoVault.exe` (copy the whole `PhotoVault` folder anywhere).
+**Ready-made app:** download `PhotoVault-Setup.exe` from the [latest release](../../releases/latest) and run it
+(installs for the current user, no admin rights; Windows may ask to confirm with *More info › Run anyway*).
 
 **From source** (Python 3.11+):
 
@@ -143,7 +144,21 @@ python -m pytest -q                                   # tests
 python assets/make_icon.py                            # regenerate the icon
 python assets/build_population.py                     # refresh city-search ranking data (GeoNames, CC-BY)
 python -m PyInstaller photovault.spec --noconfirm     # build dist/PhotoVault/PhotoVault.exe
+iscc /DAppVersion=1.0.0 installer.iss                 # installer: dist/installer/PhotoVault-Setup.exe (Inno Setup 6)
 ```
+
+### Releasing
+
+Builds run on GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)): tests, app, installer.
+
+1. Set the new version in [photovault/__init__.py](photovault/__init__.py) and commit.
+2. `git tag v1.2.3 && git push origin main v1.2.3`. The tag must match `__version__`.
+3. The workflow publishes a GitHub Release with `PhotoVault-Setup.exe`. The download page links to the latest one.
+
+To try a build without releasing: *Actions › Release › Run workflow*; the installer is attached to the run.
+
+The download page is [docs/index.html](docs/index.html), served by GitHub Pages
+(*Settings › Pages › Deploy from a branch › main, /docs*).
 
 ## License
 
