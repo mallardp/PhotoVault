@@ -21,7 +21,7 @@ from typing import Literal, Optional
 from . import geocode
 from .config import VAULT_META, ApplySettings, Profile, folder_matcher
 from .index import VaultIndex, app_cache
-from .metadata import extract, md5_file
+from .metadata import extract, md5_file, valid_gps
 from .models import Location, MediaRecord, PlanOp
 from .planner import Plan, VaultSnapshot, build_plan
 from .sources import AdbSource, Entry, LocalSource
@@ -269,6 +269,9 @@ def _run_scan(job: Job) -> None:
         if hit and (hit.get("phash") or not scan.perceptual_dupes or hit.get("is_video")):
             for k in _CACHE_FIELDS:
                 setattr(r, k, hit.get(k, getattr(r, k)))
+            if r.lat is not None and not valid_gps(r.lat, r.lon):  # cached by an older version (NaN from 0/0 GPS)
+                r.lat = r.lon = None
+                r.gps_source = "none"
             r.taken = datetime.fromisoformat(hit["taken"]) if hit.get("taken") else None
             r.local_path = src.local_path(e) or ""
             # pull phone files now only if they may be imported (thumbnails + instant apply later)

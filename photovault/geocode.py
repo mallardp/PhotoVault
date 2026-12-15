@@ -6,6 +6,7 @@ online  (opt-in) : OpenStreetMap Nominatim, 1 req/s, results cached on disk; fal
 from __future__ import annotations
 
 import json
+import math
 import re
 import threading
 import time
@@ -89,6 +90,13 @@ def offline_many(coords: list[tuple[float, float]]) -> list[Location]:
     if not coords:
         return []
     return [_clean(r) for r in _offline_engine().query(coords)]
+
+
+def _finite(c) -> bool:
+    try:
+        return math.isfinite(c[0]) and math.isfinite(c[1])
+    except (TypeError, IndexError):
+        return False
 
 
 _city_rows: Optional[list[dict]] = None
@@ -204,7 +212,7 @@ def resolve(
     cancelled: Callable[[], bool] = lambda: False,
 ) -> dict[tuple[float, float], Location]:
     """Resolve unique coordinates. Returns {(lat, lon): Location}."""
-    uniq = list(dict.fromkeys(coords))
+    uniq = list(dict.fromkeys(c for c in coords if _finite(c)))  # the place lookup fails on NaN / inf
     out: dict[tuple[float, float], Location] = {}
     if not uniq:
         return out

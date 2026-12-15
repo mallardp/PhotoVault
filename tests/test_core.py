@@ -394,3 +394,32 @@ def test_old_root_split_profile_migrates():
     prof = Profile.model_validate(_migrate({"version": 3, "plan": {"video_split": "root"}}))
     assert prof.plan.video_split == "year"
     assert PlanSettings(video_split="root").video_split == "year"
+
+
+def test_gps_without_fix_is_ignored(tmp_path):
+    """Some phones write GPS as 0/0 when they had no fix: it reads as NaN and used to crash the place lookup
+    ("x must be finite")."""
+    from PIL import Image
+    from PIL.TiffImagePlugin import IFDRational
+
+    from photovault import geocode
+    from photovault.metadata import read_image_meta, valid_gps
+
+    img, exif = Image.new("RGB", (16, 16)), Image.Exif()
+    gps = exif.get_ifd(0x8825)
+    gps[1], gps[3] = "N", "E"
+    gps[2] = gps[4] = (IFDRational(0, 0), IFDRational(0, 0), IFDRational(0, 0))
+    p = tmp_path / "nofix.jpg"
+    img.save(p, "JPEG", exif=exif)
+    assert read_image_meta(str(p))[1:] == (None, None)
+
+    # missing seconds only: the position is still good
+    gps[2] = (IFDRational(48, 1), IFDRational(51, 1), IFDRational(0, 0))
+    gps[4] = (IFDRational(2, 1), IFDRational(21, 1), IFDRational(0, 0))
+    img.save(p, "JPEG", exif=exif)
+    lat, lon = read_image_meta(str(p))[1:]
+    assert round(lat, 2) == 48.85 and round(lon, 2) == 2.35
+
+    assert not valid_gps(float("nan"), 2.0) and not valid_gps(1.0, float("inf")) and not valid_gps(0, 0)
+    out = geocode.resolve([(float("nan"), float("nan")), (48.8566, 2.3522)])
+    assert list(out) == [(48.8566, 2.3522)] and out[(48.8566, 2.3522)].country == "France"

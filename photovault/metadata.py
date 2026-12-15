@@ -7,6 +7,7 @@ GPS:   EXIF GPS IFD -> video ISO-6709 atom (time-neighbour borrowing happens in 
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import struct
 from datetime import datetime, timedelta, timezone
@@ -85,14 +86,26 @@ def date_from_filename(name: str) -> Optional[datetime]:
 # ---------------------------------------------------------------- EXIF
 
 
-def _ratio(v) -> float:
+def _ratio(v) -> Optional[float]:
+    """An EXIF rational as a number; None when it is not one (phones without a fix write 0/0, which reads as NaN)."""
     try:
-        return float(v)
+        x = float(v)
     except (TypeError, ValueError, ZeroDivisionError):
         try:
-            return v[0] / v[1]
+            x = v[0] / v[1]
         except Exception:
-            return 0.0
+            return None
+    return x if math.isfinite(x) else None
+
+
+def valid_gps(lat, lon) -> bool:
+    """A real position: finite numbers, on the globe, and not the 0,0 "no fix" placeholder."""
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return False
+    return (math.isfinite(lat) and math.isfinite(lon) and abs(lat) <= 90 and abs(lon) <= 180
+            and not (abs(lat) < 1e-6 and abs(lon) < 1e-6))
 
 
 def _dms(values, ref) -> Optional[float]:
@@ -101,7 +114,9 @@ def _dms(values, ref) -> Optional[float]:
             deg = float(values)
         else:
             parts = [_ratio(x) for x in values]
-            parts += [0.0] * (3 - len(parts))
+            if not parts or parts[0] is None:
+                return None  # no degrees: no position
+            parts = [x or 0.0 for x in parts] + [0.0] * (3 - len(parts))  # a missing minute / second counts as 0
             deg = parts[0] + parts[1] / 60 + parts[2] / 3600
     except Exception:
         return None
@@ -130,10 +145,7 @@ def read_image_meta(path: str) -> tuple[Optional[datetime], Optional[float], Opt
         if 2 in gps and 4 in gps:
             lat = _dms(gps[2], gps.get(1, "N"))
             lon = _dms(gps[4], gps.get(3, "E"))
-            if lat is not None and lon is not None:
-                if (abs(lat) < 1e-6 and abs(lon) < 1e-6) or abs(lat) > 90 or abs(lon) > 180:
-                    lat = lon = None
-            else:
+            if not valid_gps(lat, lon):
                 lat = lon = None
         return taken, lat, lon
 
@@ -197,7 +209,7 @@ def read_video_meta(path: str) -> tuple[Optional[datetime], Optional[float], Opt
                     m = _ISO6709.search(moov, j, j + 200)
                     if m:
                         lat, lon = float(m.group(1)), float(m.group(2))
-                        if abs(lat) > 90 or abs(lon) > 180 or (lat == 0 and lon == 0):
+                        if not valid_gps(lat, lon):
                             lat = lon = None
                         break
             return taken, lat, lon
