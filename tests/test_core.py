@@ -165,13 +165,13 @@ def test_media_folder_and_easy_names():
 
 
 def test_old_profile_is_migrated():
-    from photovault.config import Profile, _migrate
+    from photovault.config import PROFILE_VERSION, Profile, _migrate
 
     old = {"name": "default", "plan": {"rename_pattern": "{DD}_{MM}_{YYYY}_{name}",
                                        "special_folders": [{"name": "Screenshots", "folders": ["Screenshots"]}]}}
     p = Profile.model_validate(_migrate(old))
     assert p.plan.rename_pattern == "{YYYY}_{MM}_{DD}_{source}_{hh}{mm}{ss}"
-    assert p.plan.special_folders[0].name == "Screenshot" and p.version == 3
+    assert p.plan.special_folders[0].name == "Screenshot" and p.version == PROFILE_VERSION
     # v2 -> v3: screenshots get their own folder, new known app folders are added, own entries kept
     v2 = {"version": 2, "plan": {"special_folders": [
         {"name": "Screenshot", "folders": ["Screenshots", "MyShots"]}, {"name": "App", "folders": ["Android"]}]},
@@ -237,11 +237,13 @@ def test_old_root_favorites_and_media_move_into_years():
     assert plan.ops[0].action == "unchanged" and plan.ops[0].favorites == [], "no second favorite copy"
     assert plan.ops[1].action == "move" and plan.ops[1].dest_rel == "2025/Favorites/Chongqing Best/2025_12_18_Photo_100000.jpg"
     assert plan.ops[2].action == "move" and plan.ops[2].dest_rel == "2024/Screenshots/2024_12_05_Screenshot_125420.png"
-    # with the photos / videos split at the root, they sit inside Photos/<year>/
-    split = build_plan([main, fav, shot], PlanSettings(min_photos_per_city=1, video_split="root"), LOCS, snap,
+    # with photos / videos split, Favorites and Screenshots stay at the top of the year, beside Photos / Videos
+    split = build_plan([main, fav, shot], PlanSettings(min_photos_per_city=1, video_split="year"), LOCS, snap,
                        mode="reorganize_inplace")
-    assert split.ops[1].dest_rel.startswith("Photos/2025/Favorites/Chongqing Best/")
-    assert split.ops[2].dest_rel == "Photos/2024/Screenshots/2024_12_05_Screenshot_125420.png"
+    assert split.ops[0].dest_rel == "2025/Photos/France/Ile-de-France/Paris/2025_12_18_Photo_100000.jpg"
+    assert split.ops[1].dest_rel.startswith("2025/Favorites/Chongqing Best/")
+    assert split.ops[2].dest_rel == "2024/Screenshots/2024_12_05_Screenshot_125420.png"
+    assert [c["name"] for c in split.tree["children"][1]["children"]] == ["Photos", "Favorites"]
 
 
 def test_city_search():
@@ -351,7 +353,7 @@ def test_favorites_copied_and_kept_on_reorganize(tmp_path, isolated_cache):
     assert u.report["deleted"] == 3
 
 
-def test_video_split_root_and_end():
+def test_video_split_year_and_end():
     d = datetime(2024, 8, 15, 12)
     recs = [_rec(i, f"PXL_{i}.jpg", d.replace(minute=i), (1, 1)) for i in range(2)]
     recs.append(_rec(2, "PXL_v.mp4", d.replace(minute=5), (1, 1)))
@@ -359,10 +361,11 @@ def test_video_split_root_and_end():
     # 2 photos + 1 video = 3 files in Paris: the city folder threshold counts them together
     off = build_plan(recs, PlanSettings(), LOCS, VaultSnapshot())
     assert off.ops[2].dest_rel == "2024/France/Ile-de-France/Paris/2024_08_15_Video_120500.mp4"
-    root = build_plan(recs, PlanSettings(video_split="root"), LOCS, VaultSnapshot())
-    assert root.ops[0].dest_rel == "Photos/2024/France/Ile-de-France/Paris/2024_08_15_Photo_120000.jpg"
-    assert root.ops[2].dest_rel == "Videos/2024/France/Ile-de-France/Paris/2024_08_15_Video_120500.mp4"
-    assert [c["name"] for c in root.tree["children"]] == ["Photos", "Videos"]
+    root = build_plan(recs, PlanSettings(video_split="year"), LOCS, VaultSnapshot())
+    assert root.ops[0].dest_rel == "2024/Photos/France/Ile-de-France/Paris/2024_08_15_Photo_120000.jpg"
+    assert root.ops[2].dest_rel == "2024/Videos/France/Ile-de-France/Paris/2024_08_15_Video_120500.mp4"
+    assert [c["name"] for c in root.tree["children"]] == ["2024"], "media folders come after the date"
+    assert [c["name"] for c in root.tree["children"][0]["children"]] == ["Photos", "Videos"]
     assert root.tree["children"][0]["children"][0]["children"][0]["country"] == "France"
     end = build_plan(recs, PlanSettings(video_split="end"), LOCS, VaultSnapshot())
     assert end.ops[0].dest_rel == "2024/France/Ile-de-France/Paris/2024_08_15_Photo_120000.jpg"
@@ -374,5 +377,20 @@ def test_video_split_root_and_end():
     for r, o in zip(recs, root.ops):
         r.rel_dir, r.name = o.dest_rel.rsplit("/", 1)
         r.src_dir = "Vault/" + r.rel_dir
-    again = build_plan(recs, PlanSettings(video_split="root"), LOCS, VaultSnapshot(), mode="reorganize_inplace")
+    again = build_plan(recs, PlanSettings(video_split="year"), LOCS, VaultSnapshot(), mode="reorganize_inplace")
     assert [o.action for o in again.ops] == ["unchanged"] * 3
+    # a vault split at the root by an older version (Photos/2024/…) moves under its year
+    for r in recs:
+        r.rel_dir = r.rel_dir.replace("2024/Photos", "Photos/2024").replace("2024/Videos", "Videos/2024")
+        r.src_dir = "Vault/" + r.rel_dir
+    old = build_plan(recs, PlanSettings(video_split="root"), LOCS, VaultSnapshot(), mode="reorganize_inplace")
+    assert [o.action for o in old.ops] == ["move"] * 3
+    assert old.ops[2].dest_rel.startswith("2024/Videos/France/")
+
+
+def test_old_root_split_profile_migrates():
+    from photovault.config import Profile, _migrate
+
+    prof = Profile.model_validate(_migrate({"version": 3, "plan": {"video_split": "root"}}))
+    assert prof.plan.video_split == "year"
+    assert PlanSettings(video_split="root").video_split == "year"

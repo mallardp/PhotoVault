@@ -40,7 +40,7 @@ python run.py --serve      # server only, http://127.0.0.1:8765
 | **Undo** | Every operation is journaled; undo any import/reorganization from the Vault page |
 | **Duplicates** | Exact (MD5) duplicates are imported once. Nothing is ever deleted |
 | **Similar photos** (optional) | Before applying, **Similar photos…** finds bursts, re-saved copies, crops and light edits (perceptual hashes + colour histogram + capture time, offline). Each group is shown side by side; the sharpest, highest-resolution photo is suggested. Photos you set aside are not imported (or, when reorganizing in place, are moved to `Set_Aside/`). Sensitivity: strict / normal / loose |
-| **Photos / Videos split** | Off, at the root (`Photos/2024/…`, `Videos/2024/…`) or at the end (`…/Paris/Videos/`). Video folders only appear where there are videos |
+| **Photos / Videos split** | Off, in each year (`2024/Photos/…`, `2024/Videos/…`) or at the end (`…/Paris/Videos/`). Media folders always come after the date. Video folders only appear where there are videos |
 | **Places** | Offline reverse-geocoding (private, instant) or OpenStreetMap online (opt-in, cached) |
 | **Manual city folders** | In the preview, every country found is listed: keep it automatic, or pick its main cities yourself and each photo goes to the **nearest** one (e.g. `2019/China/Chengdu`, `…/Chongqing`, `…/Shanghai`). Per import, never saved. Optional distance limit → `Other` |
 | **City merges** | Group a nearby town into a chosen city folder (e.g. Versailles → Paris), saved per profile |
@@ -79,15 +79,16 @@ Vault/
 └── Unknown_Date/                           ← no date at all
 ```
 
-With the Photos/Videos split at the root, the place folders above sit under `Photos/` and `Videos/`; at the end, a `Videos/` subfolder
-appears inside each folder that has videos. `Media/` keeps its own `Pictures/` and `Videos/` folders unless the split is at the root.
+With the Photos/Videos split in each year, the place folders above sit under `2024/Photos/` and `2024/Videos/`, while
+`Media/`, `Screenshots/` and `Favorites/` stay at the top of the year beside them; at the end, a `Videos/` subfolder
+appears inside each folder that has videos. `Media/` always keeps its own `Pictures/` and `Videos/` folders.
 
 Layouts: `Year/Country/Region/City` (default) · `Year/Country/City` · `Year/Month/Country/City` · `Year/Month`.
 Naming (camera photos): `2024_08_15_Photo_143012` (default) · `15_08_2024_name` · `2024-08-15_name` · `20240815_143012_name` · original name.
 Media files are always named `Year_Month_Day_Source_Time`. Same-second files get `_1`, `_2`… Renaming is idempotent:
 PhotoVault recognises its own names, so re-running a reorganization changes nothing. Reorganizing a vault leaves
 the Favorites copies as they are (a vault made by an older version, with `Favorites/`, `Media/` and `Screenshots/`
-at the root, has them moved into the years); importing again never re-copies a favorite that is already there.
+at the root, or split as `Photos/2024/…`, has them moved into the years); importing again never re-copies a favorite that is already there.
 
 ### Metadata fallback chain
 

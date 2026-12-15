@@ -216,7 +216,7 @@ const OPT_SECTIONS = [
 ];
 const VSPLIT = [
   ["off", "layers", "With the photos", "2024 › France › Paris"],
-  ["root", "image", "Separate at the root", "Photos › 2024 › … and Videos › 2024 › …"],
+  ["year", "image", "Separate in each year", "2024 › Photos | Videos › France"],
   ["end", "video", "Videos subfolder", "2024 › France › Paris › Videos"],
 ];
 const LAYOUT_PARTS = {
@@ -228,7 +228,7 @@ const LAYOUT_PARTS = {
 
 function examplePath(p, video) {
   const parts = [...(LAYOUT_PARTS[p.layout] || LAYOUT_PARTS["year/country/region/city"])];
-  if (p.video_split === "root") parts.unshift(video ? "Videos" : "Photos");
+  if (p.video_split === "year") parts.splice(1, 0, video ? "Videos" : "Photos");  // always after the date
   else if (p.video_split === "end" && video) parts.push("Videos");
   return parts;
 }
@@ -239,18 +239,25 @@ function exampleName(pattern, video) {
 }
 
 const pathHTML = (parts, file) =>
-  `<span class="pth">${parts.map(x => `<span>${esc(x)}</span>`).join("<i>›</i>")}${file ? `<i>›</i><b>${esc(file)}</b>` : ""}</span>`;
+  `<span class="pth">${parts.map(x => `<span>${esc(x)}</span>`).join("<i>›</i><wbr>")}${file ? `<i>›</i><wbr><b>${esc(file)}</b>` : ""}</span>`;
 
-function exampleHTML(p) {
-  return `<div class="ex-row">${icon("image")}${pathHTML(examplePath(p, false), exampleName(p.rename_pattern, false))}</div>
-    <div class="ex-row">${icon("video")}${pathHTML(examplePath(p, true), exampleName(p.rename_pattern, true))}</div>`;
+function exampleHTML(p, full) {
+  const rows = [
+    ["image", examplePath(p, false), exampleName(p.rename_pattern, false)],
+    ["video", examplePath(p, true), exampleName(p.rename_pattern, true)],
+  ];
+  if (full) {  // the folders beside them, at the top of each year
+    if (p.separate_special) rows.push(["screen", ["2024", "Screenshots"], "2024_12_05_Screenshot_125420.png"]);
+    if (p.favorites?.enabled) rows.push(["star", ["2024", "Favorites", "Holidays"], exampleName(p.rename_pattern, false)]);
+  }
+  return rows.map(([ic, parts, file]) => `<div class="ex-row">${icon(ic)}${pathHTML(parts, file)}</div>`).join("");
 }
 
 /** Re-draw the parts of the options that illustrate the current choices. */
 function refreshOptionVisuals(root = document) {
   const p = S.profile?.plan;
   if (!p) return;
-  $$("[data-ex]", root).forEach(el => (el.innerHTML = exampleHTML(p)));
+  $$("[data-ex]", root).forEach(el => (el.innerHTML = exampleHTML(p, el.dataset.ex === "full")));
   $$(".rc input", root).forEach(i => i.closest(".rc").classList.toggle("on", i.checked));
 }
 
@@ -272,7 +279,7 @@ function sectionBody(id, mode) {
           <input type="range" min="1" max="30" value="${p.min_photos_per_city}" data-k="p:plan.min_photos_per_city" data-t="int" data-out="#mpc-${mode}">
           <span class="hint">${t("Smaller cities stay grouped in their region folder")}</span></label>
         ${live ? "" : tog("p:scan.include_videos", S.profile.scan.include_videos, "Include videos", "MP4 / MOV dated from their container metadata")}
-        <div class="ex"><div class="ex-h">${t("Example")}</div><div data-ex>${exampleHTML(p)}</div></div>`;
+        <div class="ex"><div class="ex-h">${t("Example")}</div><div data-ex="full">${exampleHTML(p, true)}</div></div>`;
     case "names":
       return `
         <label class="f">${t("File names")} ${sel("p:plan.rename_pattern", renamePresets(p.rename_pattern), p.rename_pattern)}</label>
@@ -988,8 +995,8 @@ function nodeIcon(n) {
     return n.name === "Videos" ? "video" : n.name === "Pictures" ? "image" : "folder";
   if (n.name.startsWith("Unknown")) return "alert";
   if (top === "Set_Aside") return "eye";
-  const off = top === "Photos" || top === "Videos" ? 1 : 0;  // photos / videos split at the root
-  if (n.depth === off || (n.name === "Videos" && n.depth > 1)) return n.name === "Videos" ? "video" : "image";
+  const off = segs[1] === "Photos" || segs[1] === "Videos" ? 1 : 0;  // photos / videos split inside the year
+  if ((off && n.depth === 2) || (n.name === "Videos" && n.depth > 1)) return n.name === "Videos" ? "video" : "image";
   if (n.depth - off === 1) return "calendar";
   if (n.city_keys) return "pin";
   if (n.depth - off === 2 && !/^\d\d - /.test(n.name)) return "globe";

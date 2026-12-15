@@ -322,7 +322,7 @@ const FR = {
 
   // options by topic
   "Folders": "Dossiers", "Names": "Noms", "Location": "Lieux", "Apps & screenshots": "Applis et captures", "Duplicates": "Doublons",
-  "With the photos": "Avec les photos", "Separate at the root": "Séparées à la racine", "Videos subfolder": "Sous-dossier Videos",
+  "With the photos": "Avec les photos", "Separate in each year": "Séparées dans chaque année", "Videos subfolder": "Sous-dossier Videos",
   "Videos": "Vidéos", "Video folders only appear where there are videos.": "Les dossiers vidéo n'apparaissent que là où il y a des vidéos.",
   "Example": "Exemple",
   "Screenshots and app files are always named like 2024_12_05_Screenshot_125420.png. Files taken the same second get _1, _2…":

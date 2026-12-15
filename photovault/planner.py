@@ -20,7 +20,7 @@ Mode = Literal["import", "reorganize_inplace", "reorganize_copy"]
 
 UNKNOWN_DATE = "Unknown_Date"
 UNKNOWN_LOCATION = "Unknown_Location"
-PHOTOS, VIDEOS = "Photos", "Videos"   # optional photo / video split
+PHOTOS, VIDEOS = "Photos", "Videos"   # optional photo / video split (always after the date)
 SET_ASIDE = "Set_Aside"               # similar photos you chose not to keep (reorganize in place)
 OTHER_PLACE = "Other"
 
@@ -331,7 +331,7 @@ def build_plan(
         d = eff[r.id][0]
         if r.id in special:  # 2024/Media/Pictures, 2024/Screenshots — no months, no places
             top = target_of.get(special[r.id], MEDIA)
-            if top.lower() == MEDIA.lower() and s.video_split != "root":  # the root split already separates them
+            if top.lower() == MEDIA.lower():
                 return [year_of(r), top, "Videos" if r.is_video else "Pictures"]
             return [year_of(r), top]
         if not d:
@@ -368,25 +368,30 @@ def build_plan(
 
     small_cities: dict[str, dict[str, tuple[int, str]]] = {}  # parent folder path -> {city: count}
 
+    def under_year(path: str, kind: str) -> str:
+        """2024/France/Paris -> 2024/<kind>/France/Paris: the photo / video folder always comes after the date."""
+        year, _, rest = path.partition("/")
+        return f"{year}/{kind}/{rest}" if rest else f"{year}/{kind}"
+
     def variants(path: str) -> list[str]:
         """Where a main-tree folder can appear once photos and videos are split."""
-        if s.video_split == "root":
-            return [f"{PHOTOS}/{path}", f"{VIDEOS}/{path}"]
+        if s.video_split == "year":
+            return [under_year(path, PHOTOS), under_year(path, VIDEOS)]
         if s.video_split == "end":
             return [path, f"{path}/{VIDEOS}"]
         return [path]
 
     def split(path: str, r: MediaRecord) -> str:
-        if s.video_split == "root":
-            return f"{VIDEOS if r.is_video else PHOTOS}/{path}"
-        if r.id in special or s.video_split == "off":  # Media has its own Pictures / Videos folders
+        # Media / Screenshots sit at the top of the year, beside Photos and Videos (Media has its own Pictures / Videos)
+        if r.id in special or s.video_split == "off":
             return path
+        if s.video_split == "year":
+            return under_year(path, VIDEOS if r.is_video else PHOTOS)
         return f"{path}/{VIDEOS}" if r.is_video else path
 
     def fav_dir(r: MediaRecord, tag: str) -> str:
-        """Favorites live inside the year: 2025/Favorites/<album> (Photos/2025/… with the root split)."""
-        path = f"{year_of(r)}/{FAVORITES}/{sanitize(tag)}"
-        return f"{VIDEOS if r.is_video else PHOTOS}/{path}" if s.video_split == "root" else path
+        """Favorites live at the top of the year, beside Photos / Videos: 2025/Favorites/<album>."""
+        return f"{year_of(r)}/{FAVORITES}/{sanitize(tag)}"
 
     def folder(r: MediaRecord) -> str:
         bp, city = keyed[r.id]
@@ -576,9 +581,9 @@ def build_plan(
     special_names = set(special.values())
     special_tops = {x.lower() for x in target_of.values()}
 
-    # tree paths once photos / videos are split at the root
-    small_cities_t = {v: c for p, c in small_cities.items() for v in (variants(p) if s.video_split == "root" else [p])}
-    country_paths_t = {v: c for p, c in country_paths.items() for v in (variants(p) if s.video_split == "root" else [p])}
+    # tree paths once photos / videos are split inside the year
+    small_cities_t = {v: c for p, c in small_cities.items() for v in (variants(p) if s.video_split == "year" else [p])}
+    country_paths_t = {v: c for p, c in country_paths.items() for v in (variants(p) if s.video_split == "year" else [p])}
 
     def finalize(n: dict, depth: int, in_year: bool = False) -> dict:
         # inside a year: places / months first, then Media / Screenshots, then Favorites, then Unknown_*

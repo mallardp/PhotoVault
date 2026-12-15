@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import tomli_w
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 APP_DIR = Path(os.environ.get("APPDATA", Path.home())) / "PhotoVault"
 CACHE_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PhotoVault"
@@ -43,7 +43,7 @@ class CountryRule(BaseModel):
 
 class SpecialFolder(BaseModel):
     """Files that aren't camera photos (screenshots, messaging apps…), kept apart by date only.
-    target "Media" -> Media/Pictures|Videos/<year>/ ; any other target -> <target>/<year>/.
+    target "Media" -> <year>/Media/Pictures|Videos/ ; any other target -> <year>/<target>/.
     Named <date>_<name>_<time>, e.g. 2024_08_15_WhatsApp_093044.jpg."""
 
     name: str                                            # source label used in file names, e.g. "WhatsApp"
@@ -97,7 +97,7 @@ DEFAULT_NOT_ALBUMS = ["Camera", "100ANDRO", "100MEDIA", "OpenCamera", "DJI*", "X
 
 
 class FavoriteSettings(BaseModel):
-    """Extra COPIES in Vault/Favorites/: your phone albums (DCIM/<album>) and files starred in
+    """Extra COPIES in Vault/<year>/Favorites/: your phone albums (DCIM/<album>) and files starred in
     Google Photos / the gallery. The original still goes to its normal folder."""
 
     enabled: bool = True
@@ -110,8 +110,14 @@ class PlanSettings(BaseModel):
     """Everything that shapes the vault tree. Changing these only needs a re-plan, never a re-scan."""
 
     layout: Layout = "year/country/region/city"
-    # videos: "off" = with the photos, "root" = Photos/… and Videos/… trees, "end" = …/Paris/Videos/
-    video_split: Literal["off", "root", "end"] = "off"
+    # videos: "off" = with the photos, "year" = 2024/Photos/… and 2024/Videos/…, "end" = …/Paris/Videos/
+    # (media folders always come after the date; the old "root" split, Photos/2024/…, now means "year")
+    video_split: Literal["off", "year", "end"] = "off"
+
+    @field_validator("video_split", mode="before")
+    @classmethod
+    def _no_media_before_date(cls, v):
+        return "year" if v == "root" else v
     min_photos_per_city: int = Field(3, ge=1, le=1000)
     rename_pattern: str = "{YYYY}_{MM}_{DD}_{source}_{hh}{mm}{ss}"
     skip_existing: Literal["hash", "name+size", "off"] = "hash"
@@ -122,7 +128,7 @@ class PlanSettings(BaseModel):
     use_mtime_fallback: bool = True
     # manual "nearby city" merges: "Country/Region/City" -> "TargetCity"
     city_merges: dict[str, str] = Field(default_factory=dict)
-    # WhatsApp, downloads… -> Vault/Media/Pictures|Videos/<year>/ ; screenshots -> Vault/Screenshots/<year>/
+    # WhatsApp, downloads… -> Vault/<year>/Media/Pictures|Videos/ ; screenshots -> Vault/<year>/Screenshots/
     separate_special: bool = True
     special_folders: list[SpecialFolder] = Field(default_factory=lambda: [f.model_copy() for f in DEFAULT_SPECIAL_FOLDERS])
     # manual city folders per country: "China" -> nearest of Chengdu / Chongqing / Shanghai
@@ -145,7 +151,7 @@ class ApplySettings(BaseModel):
     cleanup_empty_dirs: bool = True
 
 
-PROFILE_VERSION = 3
+PROFILE_VERSION = 4
 _OLD_LABELS = {"Screenshots": "Screenshot", "Screen recordings": "ScreenRecording", "Downloads": "Download",
                "Other apps": "App"}
 
@@ -219,6 +225,9 @@ def _migrate(data: dict) -> dict:
         scan = data.get("scan", {})
         if "ignored_folders" in scan:
             scan["ignored_folders"] += [x for x in DEFAULT_IGNORED_FOLDERS if x not in scan["ignored_folders"]]
+    if version < 4:  # media folders after the date: Photos/2024/… -> 2024/Photos/…
+        if plan.get("video_split") == "root":
+            plan["video_split"] = "year"
     data["version"] = PROFILE_VERSION
     return data
 
