@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoVault</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c6cff'/%3E%3Cstop offset='1' stop-color='%233ec5ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M9 12h3l1.5-2h5l1.5 2h3v10H9z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16.5' r='3' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="logo" data-icon="camera"></div>
+        <div><b>PhotoVault</b><small data-t>Smart photo organizer</small></div>
+      </div>
+      <button class="nav" data-view="import"><span data-icon="download"></span><span data-t>Import</span></button>
+      <button class="nav" data-view="reorganize"><span data-icon="shuffle"></span><span data-t>Reorganize</span></button>
+      <button class="nav" data-view="vault"><span data-icon="archive"></span><span data-t>Vault</span></button>
+      <button class="nav" data-view="settings"><span data-icon="settings"></span><span data-t>Settings</span></button>
+      <div class="spacer"></div>
+      <div class="device-chip" id="deviceChip"><span class="dot"></span><div><b data-t>No phone</b><span class="dim" data-t>Checking…</span></div></div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+  <div class="toasts" id="toasts"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
