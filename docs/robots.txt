@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://USERNAME.github.io/PhotoVault/sitemap.xml
+Sitemap: https://mallardp.github.io/PhotoVault/sitemap.xml

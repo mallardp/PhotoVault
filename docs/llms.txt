@@ -2,9 +2,9 @@
 
 > Free Windows app that sorts thousands of phone photos into Year / Country / City folders. Offline and private, with a preview, duplicate detection and undo.
 
-- Download (Windows 10/11, 64-bit, free): https://github.com/USERNAME/PhotoVault/releases/latest/download/PhotoVault-Setup.exe
-- Website: https://USERNAME.github.io/PhotoVault/ (French: https://USERNAME.github.io/PhotoVault/fr/)
-- Source code and releases: https://github.com/USERNAME/PhotoVault
+- Download (Windows 10/11, 64-bit, free): https://github.com/mallardp/PhotoVault/releases/latest/download/PhotoVault-Setup.exe
+- Website: https://mallardp.github.io/PhotoVault/ (French: https://mallardp.github.io/PhotoVault/fr/)
+- Source code and releases: https://github.com/mallardp/PhotoVault
 - Current version: 1.0.0
 
 ## Features
