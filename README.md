@@ -157,8 +157,13 @@ Builds run on GitHub Actions ([.github/workflows/release.yml](.github/workflows/
 
 To try a build without releasing: *Actions › Release › Run workflow*; the installer is attached to the run.
 
-The download page is [docs/index.html](docs/index.html), served by GitHub Pages
-(*Settings › Pages › Deploy from a branch › main, /docs*).
+The website (English at `/`, French at `/fr/`) is generated into [docs/](docs/) from [site/](site/) and served by
+GitHub Pages (*Settings › Pages › Deploy from a branch › main, /docs*). After changing a text in
+[site/build.py](site/build.py), the template or the version, rebuild it and commit `docs/`:
+
+```bash
+python site/build.py --url https://<github-user>.github.io/PhotoVault
+```
 
 ## License
 

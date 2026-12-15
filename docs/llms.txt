@@ -1,0 +1,47 @@
+# PhotoVault
+
+> Free Windows app that sorts thousands of phone photos into Year / Country / City folders. Offline and private, with a preview, duplicate detection and undo.
+
+- Download (Windows 10/11, 64-bit, free): https://github.com/USERNAME/PhotoVault/releases/latest/download/PhotoVault-Setup.exe
+- Website: https://USERNAME.github.io/PhotoVault/ (French: https://USERNAME.github.io/PhotoVault/fr/)
+- Source code and releases: https://github.com/USERNAME/PhotoVault
+- Current version: 1.0.0
+
+## Features
+
+- Sorts photos and videos into Year / Country / Region / City folders
+- Imports from Android phones over USB, folders, SD cards and drives
+- Offline place names from GPS
+- Preview before anything is copied
+- Skips photos already in the vault and exact duplicates
+- Groups similar photos to keep the best one
+- Separate folders for app images and screenshots
+- Copies phone albums and starred photos to Favorites
+- Full undo
+
+## FAQ
+
+### What is PhotoVault?
+
+PhotoVault is a free Windows app that sorts the photos and videos from an Android phone, a folder, an SD card or a drive into Year / Country / Region / City folders, using the date and GPS position stored in each file.
+
+### Are my photos uploaded anywhere?
+
+No. PhotoVault runs entirely on your PC, without an account. Places are found offline; an optional, more precise online lookup (OpenStreetMap) sends only GPS coordinates, never photos.
+
+### Will it delete or change my originals?
+
+No. Importing copies your photos and leaves the phone or folder untouched. Duplicates are skipped, similar photos are only set aside, and every import can be undone.
+
+### Which phones and formats are supported?
+
+Any Android phone (Android 8 or later) over USB, plus any folder, SD card or drive, including iPhone photos copied to the PC. Formats: JPG, HEIC, PNG, WEBP, DNG, GIF, MP4, MOV and 3GP.
+
+### What about WhatsApp images and screenshots?
+
+They get their own Media and Screenshots folders inside each year, named by date and app, so they never mix with your camera photos.
+
+### Is PhotoVault really free?
+
+Yes: free, with no account, no subscription and no ads. It runs on Windows 10 and 11 (64-bit), in English and French.
+

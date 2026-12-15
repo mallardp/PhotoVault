@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0a0b0f">
+<link rel="canonical" href="{{url}}">
+<link rel="alternate" hreflang="en" href="{{url_en}}">
+<link rel="alternate" hreflang="fr" href="{{url_fr}}">
+<link rel="alternate" hreflang="x-default" href="{{url_en}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PhotoVault">
+<meta property="og:title" content="{{og_title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{og_image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{og_title}}">
+<meta property="og:locale" content="{{locale}}">
+<meta property="og:locale:alternate" content="{{locale_alt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{og_title}}">
+<meta name="twitter:description" content="{{desc}}">
+<meta name="twitter:image" content="{{og_image}}">
+<link rel="icon" href="{{root}}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{root}}favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="{{root}}apple-touch-icon.png">
+<link rel="stylesheet" href="{{root}}assets/site.css?v={{version}}">
+<script>document.documentElement.classList.add("js")</script>
+<script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+{{sprite}}
+
+<header class="nav" id="nav">
+  <a class="brand" href="{{home}}" aria-label="PhotoVault">{{logo}}<span>PhotoVault</span></a>
+  <a class="lk" href="#how">{{nav_how}}</a>
+  <a class="lk" href="#faq">{{nav_faq}}</a>
+  <div class="lang" aria-label="Language">{{lang_switch}}</div>
+  <a class="btn sm" href="{{dl}}">{{nav_dl}}</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="mosaic" aria-hidden="true">{{mosaic}}</div>
+    <div class="wrap">
+      <div class="hero-txt">
+        <div class="eyebrow">{{eyebrow}}</div>
+        <h1>{{h1}}</h1>
+        <p class="sub">{{sub}}</p>
+        <a class="btn" href="{{dl}}">{{icon_dl}}{{cta}}</a>
+        <div class="meta">{{meta}}</div>
+      </div>
+    </div>
+    <a class="scroll" href="#how" aria-label="{{nav_how}}"></a>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="wrap center rv">
+      <h2>{{ba_h2}}</h2>
+      <p class="lead">{{ba_lead}}</p>
+    </div>
+    <div class="wrap">
+      <div class="ba rv" id="ba">
+        <div class="ba-layer">{{before}}</div>
+        <div class="ba-layer ba-after">{{after}}</div>
+        <div class="ba-tag l"><b>{{ba_before}}</b><span>{{ba_before_sub}}</span></div>
+        <div class="ba-tag r"><b>{{ba_after}}</b><span>{{ba_after_sub}}</span></div>
+        <div class="ba-line"><div class="ba-knob">{{icon_drag}}</div></div>
+        <input type="range" min="0" max="100" value="50" aria-label="{{ba_aria}}">
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="stats rv">{{stats}}</div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap split">
+      <div class="rv">
+        <h2>{{places_h2}}</h2>
+        <p class="lead">{{places_lead}}</p>
+        <div class="gps"><span>35.0116° N, 135.7681° E</span>{{icon_arrow}}<b>{{gps_to}}</b></div>
+      </div>
+      <div class="fan rv" aria-hidden="true">{{fan}}</div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap center rv">
+      <h2>{{sim_h2}}</h2>
+      <p class="lead">{{sim_lead}}</p>
+    </div>
+    <div class="wrap"><div class="sim rv" aria-hidden="true">{{similar}}</div></div>
+  </section>
+
+  <section class="band">
+    <svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#s-aurora"/></svg>
+    <div class="wrap rv">
+      <h2>{{priv_h2}}</h2>
+      <div class="pills">{{pills}}</div>
+    </div>
+  </section>
+
+  <section class="sec dl" id="download">
+    <div class="wrap rv">
+      <h2>{{dl_h2}}</h2>
+      <p class="lead">{{dl_lead}}</p>
+      <a class="btn" href="{{dl}}">{{icon_dl}}{{cta}}</a>
+      <div class="meta">{{meta}}</div>
+    </div>
+    <div class="wrap">
+      <div class="steps rv">{{steps}}</div>
+      <p class="fine">{{dl_note}} {{dl_phone}}</p>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap center rv"><h2>{{faq_h2}}</h2></div>
+    <div class="wrap"><div class="faq">{{faq}}</div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="{{home}}" style="margin:0">{{logo}}<span>PhotoVault</span></a>
+    <span>{{foot_tag}}</span>
+    <nav><a href="{{repo}}/releases">{{foot_versions}}</a><a href="{{repo}}">GitHub</a><a href="{{other_url}}" hreflang="{{other_lang}}">{{other_name}}</a></nav>
+    <div class="credits">{{credits}}</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" hidden><a href="{{other_url}}" hreflang="{{other_lang}}">{{toast}}</a><button type="button" aria-label="×">×</button></div>
+
+<script>
+(() => {
+  const nav = document.getElementById("nav");
+  const onScroll = () => nav.classList.toggle("scrolled", scrollY > 30);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }),
+                                      { threshold: .15 });
+  document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+  // before / after: drag to compare; a short demo sweep the first time it shows up
+  const ba = document.getElementById("ba"), range = ba.querySelector("input");
+  let touched = false;
+  const set = v => ba.style.setProperty("--pos", v + "%");
+  range.addEventListener("input", () => { touched = true; set(range.value); });
+  if (!still) new IntersectionObserver((es, o) => {
+    if (!es[0].isIntersecting) return;
+    o.disconnect();
+    const keys = [[0, 50], [900, 82], [2000, 18], [3000, 50]], t0 = performance.now() + 500;
+    const ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+    const step = now => {
+      if (touched) return;
+      const t = now - t0;
+      if (t < 0) return requestAnimationFrame(step);
+      const k = keys.findIndex(([at]) => at > t);
+      if (k < 0) { set(50); range.value = 50; return; }
+      const [a, va] = keys[k - 1], [b, vb] = keys[k];
+      set(va + (vb - va) * ease((t - a) / (b - a)));
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, { threshold: .5 }).observe(ba);
+
+  // offer the other language to people whose browser speaks it
+  const toast = document.getElementById("toast"), other = "{{other_lang}}";
+  try {
+    if ((navigator.language || "").toLowerCase().startsWith(other) && !localStorage.getItem("pv-lang")) toast.hidden = false;
+    const remember = () => localStorage.setItem("pv-lang", "1");
+    toast.querySelector("button").onclick = () => { remember(); toast.hidden = true; };
+    toast.querySelector("a").onclick = remember;
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
