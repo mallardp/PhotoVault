@@ -23,6 +23,7 @@ const ICONS = {
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.8-4M4 4v4h4M4 13a8 8 0 0 0 14.8 4M20 20v-4h-4"/>',
   merge: '<path d="M7 4v4a5 5 0 0 0 5 5 5 5 0 0 1 5 5v2M17 4v4a5 5 0 0 1-3 4.6M4 7l3-3 3 3"/>',
@@ -258,87 +259,108 @@ function refreshOptionVisuals(root = document) {
   const p = S.profile?.plan;
   if (!p) return;
   $$("[data-ex]", root).forEach(el => (el.innerHTML = exampleHTML(p, el.dataset.ex === "full")));
-  $$(".rc input", root).forEach(i => i.closest(".rc").classList.toggle("on", i.checked));
+  $$(".opill input", root).forEach(i => i.closest(".opill").classList.toggle("on", i.checked));
 }
 
-const rcard = (name, k, value, cur, title, sub, ic) => `<label class="rc ${value === cur ? "on" : ""}">
-    <input type="radio" name="${name}" data-k="${k}" value="${esc(value)}" ${value === cur ? "checked" : ""}>
-    ${ic ? `<span class="rc-ic">${icon(ic)}</span>` : ""}<span class="rc-t"><b>${t(title)}</b><span>${sub}</span></span></label>`;
+/* compact building blocks: one setting per row, label on the left, control on the right
+   (stacked in the narrow preview pane) */
+const pills = (name, k, opts, cur) => `<div class="opills">${opts.map(([v, l, ic]) => `<label class="opill ${v === cur ? "on" : ""}">
+    <input type="radio" name="${name}" data-k="${k}" value="${esc(v)}" ${v === cur ? "checked" : ""}>${ic ? icon(ic) : ""}<span>${t(l)}</span></label>`).join("")}</div>`;
+const orow = (label, control, hint, cls = "") =>
+  `<div class="orow ${cls}"><div class="ol">${t(label)}${hint ? `<small>${t(hint)}</small>` : ""}</div><div class="oc">${control}</div></div>`;
+const swOnly = (k, val) => `<label class="toggle"><input type="checkbox" data-k="${k}" ${val ? "checked" : ""}><span class="sw"></span></label>`;
+const swRow = (label, k, val, hint) => orow(label, swOnly(k, val), hint, "sw-row");
+const slider = (k, val, min, max, step, unit, out) => `<div class="sl">
+    <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-k="${k}" data-t="int" data-out="#${out}">
+    <b id="${out}">${val}</b><span class="dim">${t(unit)}</span></div>`;
+const exBox = (inner, full) => `<div class="ex"><div class="ex-h">${t("Example")}</div>${full === undefined ? inner : `<div data-ex="${full ? "full" : ""}">${inner}</div>`}</div>`;
 
 function sectionBody(id, mode) {
   const p = S.profile.plan, live = mode === "pane";
   switch (id) {
     case "folders":
       return `
-        <div class="f">${t("Folder layout")}</div>
-        <div class="radios">${LAYOUTS.map(([v, l]) => rcard(`lay-${mode}`, "p:plan.layout", v, p.layout, l,
-          `<span class="mono">${esc(examplePath({ ...p, layout: v, video_split: "off" }, false).join(" › "))}</span>`)).join("")}</div>
-        <div class="f">${t("Videos")}<span class="hint">${t("Video folders only appear where there are videos.")}</span></div>
-        <div class="radios">${VSPLIT.map(([v, ic, l, ex]) => rcard(`vs-${mode}`, "p:plan.video_split", v, p.video_split, l, `<span class="mono">${esc(ex)}</span>`, ic)).join("")}</div>
-        <label class="f">${t("Min photos for a city folder:")} <b id="mpc-${mode}">${p.min_photos_per_city}</b>
-          <input type="range" min="1" max="30" value="${p.min_photos_per_city}" data-k="p:plan.min_photos_per_city" data-t="int" data-out="#mpc-${mode}">
-          <span class="hint">${t("Smaller cities stay grouped in their region folder")}</span></label>
-        ${live ? "" : tog("p:scan.include_videos", S.profile.scan.include_videos, "Include videos", "MP4 / MOV dated from their container metadata")}
-        <div class="ex"><div class="ex-h">${t("Example")}</div><div data-ex="full">${exampleHTML(p, true)}</div></div>`;
+        ${orow("Folder layout", pills(`lay-${mode}`, "p:plan.layout", LAYOUTS, p.layout))}
+        ${orow("Videos", pills(`vs-${mode}`, "p:plan.video_split", VSPLIT.map(([v, ic, l]) => [v, l, ic]), p.video_split),
+          "Video folders only appear where there are videos.")}
+        ${orow("City folder from", slider("p:plan.min_photos_per_city", p.min_photos_per_city, 1, 30, 1, "photos", `mpc-${mode}`),
+          "Smaller cities stay grouped in their region folder")}
+        ${live ? "" : swRow("Include videos", "p:scan.include_videos", S.profile.scan.include_videos, "MP4 / MOV dated from their container metadata")}
+        ${exBox(exampleHTML(p, true), true)}`;
     case "names":
       return `
-        <label class="f">${t("File names")} ${sel("p:plan.rename_pattern", renamePresets(p.rename_pattern), p.rename_pattern)}</label>
-        <div class="ex"><div class="ex-h">${t("Example")}</div><div data-ex>${exampleHTML(p)}</div></div>
-        <div class="hint">${t("Screenshots and app files are always named like 2024_12_05_Screenshot_125420.png. Files taken the same second get _1, _2…")}</div>
-        ${tog("p:plan.use_mtime_fallback", p.use_mtime_fallback, "Use file date when nothing better", "Otherwise those files go to Unknown_Date")}`;
+        ${orow("File names", sel("p:plan.rename_pattern", renamePresets(p.rename_pattern), p.rename_pattern))}
+        ${swRow("Use file date when nothing better", "p:plan.use_mtime_fallback", p.use_mtime_fallback, "Otherwise those files go to Unknown_Date")}
+        ${exBox(exampleHTML(p), false)}
+        <div class="hint">${t("Screenshots and app files are always named like 2024_12_05_Screenshot_125420.png. Files taken the same second get _1, _2…")}</div>`;
     case "places":
       return `
-        <label class="f">${t("Place names")} ${sel("p:plan.geocoding", [["offline", "Offline (private, instant)"], ["online", "Online — OpenStreetMap (more precise)"]], p.geocoding)}</label>
-        <label class="f">${t("Borrow GPS from photos taken within:")} <b id="bgm-${mode}">${p.gps_borrow_minutes}</b> min
-          <input type="range" min="0" max="240" step="5" value="${p.gps_borrow_minutes}" data-k="p:plan.gps_borrow_minutes" data-t="int" data-out="#bgm-${mode}">
-          <span class="hint">${t("Places photos without GPS (e.g. some videos, photos shot indoors). 0 = off")}</span></label>
-        ${live ? `<div class="sep"></div><div id="countryRules" style="display:flex;flex-direction:column"></div><div class="sep"></div><div id="merges"></div>`
+        ${orow("Place names", pills(`geo-${mode}`, "p:plan.geocoding", [["offline", "Offline", "lock"], ["online", "Online · OpenStreetMap", "globe"]], p.geocoding),
+          "Offline is private and instant, online is more precise.")}
+        ${orow("Borrow GPS within", slider("p:plan.gps_borrow_minutes", p.gps_borrow_minutes, 0, 240, 5, "min", `bgm-${mode}`),
+          "Places photos without GPS (e.g. some videos, photos shot indoors). 0 = off")}
+        ${live ? `<div id="countryRules" style="display:flex;flex-direction:column"></div><div id="merges"></div>`
           : `<div class="hint">${t("In the preview, you can choose the city folders of each country and merge nearby towns.")}</div>`}`;
     case "apps":
       return `
-        ${tog("p:plan.separate_special", p.separate_special, "Keep screenshots and app files apart",
-          t("WhatsApp, Instagram, downloads… → 2024/Media/Pictures|Videos. Screenshots → 2024/Screenshots. No places, named like 2024_12_05_Screenshot_125420.png."))}
-        <div class="ex"><div class="ex-h">${t("Example")}</div>
-          <div class="ex-row">${icon("layers")}${pathHTML(["2024", "Media", "Pictures"], "2024_08_15_WhatsApp_093044.jpg")}</div>
-          <div class="ex-row">${icon("screen")}${pathHTML(["2024", "Screenshots"], "2024_12_05_Screenshot_125420.png")}</div></div>
+        ${swRow("Keep screenshots and app files apart", "p:plan.separate_special", p.separate_special, "WhatsApp, Instagram, downloads… and screenshots get their own folders in each year, without places.")}
+        ${exBox(`<div class="ex-row">${icon("layers")}${pathHTML(["2024", "Media", "Pictures"], "2024_08_15_WhatsApp_093044.jpg")}</div>
+          <div class="ex-row">${icon("screen")}${pathHTML(["2024", "Screenshots"], "2024_12_05_Screenshot_125420.png")}</div>`)}
         ${live ? `<div id="appsBox"></div>` : ""}
-        <button class="btn sm" data-special-edit>${icon("settings")}${t("Edit the list of apps and folders")}</button>`;
+        <div><button class="btn sm" data-special-edit>${icon("settings")}${t("Edit the list of apps and folders")}</button></div>`;
     case "favorites":
       return `
-        ${tog("p:plan.favorites.enabled", p.favorites.enabled, "Copy favorites to a Favorites folder",
-          "Extra copies, inside each year: your phone albums → 2025/Favorites/&lt;album&gt;, starred in Google Photos / Gallery → 2025/Favorites/Starred. Originals still go to their normal folder.")}
-        <div class="ex"><div class="ex-h">${t("Example")}</div>
-          <div class="ex-row">${icon("star")}${pathHTML(["2025", "Favorites", "Chongqing Best"], "2025_12_18_Photo_101158.jpg")}</div>
-          <div class="ex-row">${icon("star")}${pathHTML(["2025", "Favorites", "Starred"], "2025_08_23_Photo_114012.jpg")}</div></div>
+        ${swRow("Copy favorites to a Favorites folder", "p:plan.favorites.enabled", p.favorites.enabled, "Extra copies of your phone albums and starred photos. Originals still go to their normal folder.")}
+        ${exBox(`<div class="ex-row">${icon("star")}${pathHTML(["2025", "Favorites", "Chongqing Best"], "2025_12_18_Photo_101158.jpg")}</div>
+          <div class="ex-row">${icon("star")}${pathHTML(["2025", "Favorites", "Starred"], "2025_08_23_Photo_114012.jpg")}</div>`)}
         ${live ? `<div id="favOpts" style="display:flex;flex-direction:column"></div>` : ""}`;
     case "duplicates":
       return `
-        <label class="f">${t("Skip files already in the vault")} ${sel("p:plan.skip_existing", SKIP, p.skip_existing)}</label>
-        ${tog("p:plan.skip_batch_duplicates", p.skip_batch_duplicates, "Skip exact duplicates within the source", "Only one copy is imported, others are listed")}
-        <div class="sep"></div>
+        ${orow("Skip files already in the vault", sel("p:plan.skip_existing", SKIP, p.skip_existing))}
+        ${swRow("Skip exact duplicates within the source", "p:plan.skip_batch_duplicates", p.skip_batch_duplicates, "Only one copy is imported, others are listed")}
         ${live ? `<div id="simBox" style="display:flex;flex-direction:column;gap:10px"></div>`
           : `<div class="hint">${icon("eye")} ${t("Similar photos (bursts, edited or resized copies) can be compared and chosen in the preview, before anything is copied.")}</div>`}`;
   }
   return "";
 }
 
-function optionsTilesHTML() {
-  return `<div class="otiles">${OPT_SECTIONS.map(([id, ic, title]) => `
-    <section class="otile"><h3>${icon(ic)}${t(title)}</h3><div class="otile-b">${sectionBody(id, "card")}</div></section>`).join("")}</div>`;
+/** The topic shown, remembered between the Import / Reorganize card and the preview pane. */
+function currentOptTab() {
+  let cur = S.optTab;
+  if (!cur) { try { cur = localStorage.getItem("pv-opt-tab"); } catch { } }
+  if (!OPT_SECTIONS.some(s => s[0] === cur)) cur = "folders";
+  return (S.optTab = cur);
+}
+const otabsHTML = cur => OPT_SECTIONS.map(([id, ic, title]) =>
+  `<button type="button" class="otab ${id === cur ? "on" : ""}" data-tab="${id}" title="${esc(t(title))}">${icon(ic)}<span>${t(title)}</span></button>`).join("");
+
+function setOptTab(id) {
+  S.optTab = id;
+  try { localStorage.setItem("pv-opt-tab", id); } catch { }
 }
 
+// Import / Reorganize card: switch topic in place
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-otabs] .otab");
+  if (!b) return;
+  const box = b.closest(".obox");
+  setOptTab(b.dataset.tab);
+  $("[data-otabs]", box).innerHTML = otabsHTML(S.optTab);
+  $("[data-osec]", box).innerHTML = sectionBody(S.optTab, "card");
+});
+
 function optionsCard(num_) {
+  const cur = currentOptTab();
   return `
   <div class="card">
     <details class="more" ${localStorage.getItem("pv-opts-open") === "1" ? "open" : ""} ontoggle="localStorage.setItem('pv-opts-open', this.open ? '1' : '0')">
       <summary><div class="card-h" style="margin:0;flex:1"><span class="num">${num_}</span><h2 class="grow">${t("Options")}</h2>
         <span class="dim" style="font-size:12.5px">${esc(t(LAYOUTS.find(l => l[0] === S.profile.plan.layout)?.[1]))} · ${t("min {n}/city", { n: S.profile.plan.min_photos_per_city })} · ${t("profile “{name}”", { name: esc(S.profile.name) })}</span>${icon("chev")}</div></summary>
       <div class="body">
-        <div class="row" style="margin-bottom:14px;align-items:center;gap:12px">
-          <span class="muted" style="white-space:nowrap">${t("Profile")}</span><div style="max-width:260px;flex:1">${sel("profile", S.status.profiles.map(n => [n, n]), S.profile.name)}</div>
-          <span class="dim" style="font-size:12.5px">${t("Each vault / phone can keep its own rules")}</span></div>
-        ${optionsTilesHTML()}
-        <div class="callout" style="margin-top:14px"><span>${icon("eye")}</span><div>${t("Nothing is written during the scan. You'll get a <b>preview</b> of the folder tree, can tweak these settings live, and choose city folders manually for each country found, before applying.")}</div></div>
+        <div class="oprof"><span class="muted">${t("Profile")}</span><div style="width:200px">${sel("profile", S.status.profiles.map(n => [n, n]), S.profile.name)}</div>
+          <span class="dim">${t("Each vault / phone can keep its own rules")}</span></div>
+        <div class="obox"><div class="otabs" data-otabs>${otabsHTML(cur)}</div><div class="osec" data-osec>${sectionBody(cur, "card")}</div></div>
+        <div class="hint" style="margin-top:12px;display:flex;gap:8px;align-items:center">${icon("eye")}<span>${t("Nothing is written during the scan: you can still change all of this in the preview.")}</span></div>
       </div>
     </details>
   </div>`;
@@ -348,18 +370,10 @@ function optionsCard(num_) {
 function renderOptsPane() {
   const tabs = $("#otabs"), box = $("#opts");
   if (!tabs || !box) return;
-  let cur = S.optTab;
-  if (!cur) { try { cur = localStorage.getItem("pv-opt-tab"); } catch { } }
-  if (!OPT_SECTIONS.some(s => s[0] === cur)) cur = "folders";
-  S.optTab = cur;
-  tabs.innerHTML = OPT_SECTIONS.map(([id, ic, title]) =>
-    `<button class="otab ${id === cur ? "on" : ""}" data-tab="${id}" title="${esc(t(title))}">${icon(ic)}<span>${t(title)}</span></button>`).join("");
+  const cur = currentOptTab();
+  tabs.innerHTML = otabsHTML(cur);
   box.innerHTML = sectionBody(cur, "pane");
-  $$(".otab", tabs).forEach(b => b.onclick = () => {
-    S.optTab = b.dataset.tab;
-    try { localStorage.setItem("pv-opt-tab", S.optTab); } catch { }
-    renderOptsPane();
-  });
+  $$(".otab", tabs).forEach(b => b.onclick = () => { setOptTab(b.dataset.tab); renderOptsPane(); });
   fillOptsDynamic();
 }
 

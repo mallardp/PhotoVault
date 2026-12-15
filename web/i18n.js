@@ -325,6 +325,15 @@ const FR = {
   "With the photos": "Avec les photos", "Separate in each year": "Séparées dans chaque année", "Videos subfolder": "Sous-dossier Videos",
   "Videos": "Vidéos", "Video folders only appear where there are videos.": "Les dossiers vidéo n'apparaissent que là où il y a des vidéos.",
   "Example": "Exemple",
+  "City folder from": "Dossier de ville dès", "min": "min", "Offline": "Hors ligne", "Online · OpenStreetMap": "En ligne · OpenStreetMap",
+  "Offline is private and instant, online is more precise.": "Hors ligne : privé et instantané. En ligne : plus précis.",
+  "Borrow GPS within": "Emprunter le GPS à moins de",
+  "WhatsApp, Instagram, downloads… and screenshots get their own folders in each year, without places.":
+    "WhatsApp, Instagram, téléchargements… et captures d'écran ont leurs propres dossiers dans chaque année, sans lieux.",
+  "Extra copies of your phone albums and starred photos. Originals still go to their normal folder.":
+    "Copies en plus de vos albums du téléphone et des photos étoilées. Les originaux vont toujours dans leur dossier habituel.",
+  "Nothing is written during the scan: you can still change all of this in the preview.":
+    "Rien n'est écrit pendant l'analyse : vous pourrez encore tout modifier dans l'aperçu.",
   "Screenshots and app files are always named like 2024_12_05_Screenshot_125420.png. Files taken the same second get _1, _2…":
     "Les captures et fichiers d'applis sont toujours nommés comme 2024_12_05_Screenshot_125420.png. Les fichiers pris à la même seconde reçoivent _1, _2…",
   "In the preview, you can choose the city folders of each country and merge nearby towns.":
