@@ -34,7 +34,6 @@
 <script type="application/ld+json">{{jsonld}}</script>
 </head>
 <body>
-{{sprite}}
 
 <header class="nav" id="nav">
   <a class="brand" href="{{home}}" aria-label="PhotoVault">{{logo}}<span>PhotoVault</span></a>
@@ -85,7 +84,7 @@
       <div class="rv">
         <h2>{{places_h2}}</h2>
         <p class="lead">{{places_lead}}</p>
-        <div class="gps"><span>35.0116° N, 135.7681° E</span>{{icon_arrow}}<b>{{gps_to}}</b></div>
+        <div class="gps"><span>29.5630° N, 106.5516° E</span>{{icon_arrow}}<b>{{gps_to}}</b></div>
       </div>
       <div class="fan rv" aria-hidden="true">{{fan}}</div>
     </div>
@@ -100,7 +99,7 @@
   </section>
 
   <section class="band">
-    <svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#s-aurora"/></svg>
+    {{band}}
     <div class="wrap rv">
       <h2>{{priv_h2}}</h2>
       <div class="pills">{{pills}}</div>
@@ -135,8 +134,6 @@
   </div>
 </footer>
 
-<div class="toast" id="toast" hidden><a href="{{other_url}}" hreflang="{{other_lang}}">{{toast}}</a><button type="button" aria-label="×">×</button></div>
-
 <script>
 (() => {
   const nav = document.getElementById("nav");
@@ -170,15 +167,6 @@
     };
     requestAnimationFrame(step);
   }, { threshold: .5 }).observe(ba);
-
-  // offer the other language to people whose browser speaks it
-  const toast = document.getElementById("toast"), other = "{{other_lang}}";
-  try {
-    if ((navigator.language || "").toLowerCase().startsWith(other) && !localStorage.getItem("pv-lang")) toast.hidden = false;
-    const remember = () => localStorage.setItem("pv-lang", "1");
-    toast.querySelector("button").onclick = () => { remember(); toast.hidden = true; };
-    toast.querySelector("a").onclick = remember;
-  } catch (e) {}
 })();
 </script>
 </body>

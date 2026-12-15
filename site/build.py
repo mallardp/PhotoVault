@@ -3,7 +3,7 @@
     python site/build.py --url https://<github-user>.github.io/PhotoVault
 
 Sources: site/page.html (template), site/site.css and the texts below. Generated: the two pages, sitemap.xml,
-robots.txt, llms.txt, social preview images and icons. The "photos" are drawn as SVG scenes (no image files).
+robots.txt, llms.txt, social preview images and icons. Photos: docs/assets/photos/*.webp (source files, kept as they are).
 Run it again after changing a text or the version (photovault/__init__.py), then commit docs/.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
@@ -50,12 +50,12 @@ T = {
                   ("1 click", "to undo any import."), ("Free", "No account. No subscription.")],
         "places_h2": "Every trip finds its folder.",
         "places_lead": "Each photo’s GPS position becomes Country › City. Automatically, offline.",
-        "countries": {"japan": "Japan", "france": "France", "morocco": "Morocco", "norway": "Norway"},
+        "countries": {"china": "China", "france": "France", "norway": "Norway", "usa": "USA", "taiwan": "Taiwan"},
         "photos": "photos",
         "sim_h2": "Twelve shots of the same sunset?",
         "sim_lead": "Keep the best. The others are set aside, never deleted.",
         "sim_best": "★ Best", "sim_aside": "Set aside",
-        "priv_h2": "Your photos never leave your PC.",
+        "priv_h2": "Your photos never leave <br>your PC.",
         "pills": ["No account", "No cloud", "No upload"],
         "dl_h2": "Your vault is one click away.",
         "dl_lead": "One small installer. Ready in a minute.",
@@ -96,7 +96,6 @@ T = {
         "foot_versions": "All versions",
         "credits": "Place names © <a href=\"https://www.geonames.org/\">GeoNames</a> (CC BY 4.0) and "
                    "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors.",
-        "toast": "Read in English →",
         "og_lines": ("Thousands of photos.", "Finally in place."),
         "og_small": "PhotoVault · Free for Windows",
     },
@@ -122,12 +121,12 @@ T = {
                   ("1 clic", "pour annuler un import."), ("Gratuit", "Sans compte. Sans abonnement.")],
         "places_h2": "Chaque voyage trouve son dossier.",
         "places_lead": "La position GPS de chaque photo devient Pays › Ville. Automatiquement, hors ligne.",
-        "countries": {"japan": "Japon", "france": "France", "morocco": "Maroc", "norway": "Norvège"},
+        "countries": {"china": "Chine", "france": "France", "norway": "Norvège", "usa": "États-Unis", "taiwan": "Taïwan"},
         "photos": "photos",
         "sim_h2": "Douze photos du même coucher de soleil ?",
         "sim_lead": "Gardez la plus belle. Les autres sont mises de côté, jamais supprimées.",
         "sim_best": "★ La meilleure", "sim_aside": "Mise de côté",
-        "priv_h2": "Vos photos ne quittent jamais votre PC.",
+        "priv_h2": "Vos photos ne quittent <br>jamais votre PC.",
         "pills": ["Pas de compte", "Pas de cloud", "Aucun envoi"],
         "dl_h2": "Votre photothèque est à un clic.",
         "dl_lead": "Un petit installateur. Prêt en une minute.",
@@ -171,7 +170,6 @@ T = {
         "foot_versions": "Toutes les versions",
         "credits": "Noms de lieux © <a href=\"https://www.geonames.org/\">GeoNames</a> (CC BY 4.0) et "
                    "© contributeurs <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>.",
-        "toast": "Lire en français →",
         "og_lines": ("Des milliers de photos.", "Enfin rangées."),
         "og_small": "PhotoVault · Gratuit pour Windows",
     },
@@ -179,11 +177,16 @@ T = {
 
 # ------------------------------------------------------------------ icons
 
+# a vault's combination dial around a photo (same drawing as assets/make_icon.py and the app's web/index.html)
 LOGO = ('<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0" stop-color="#8b7cff"/><stop offset="1" stop-color="#3ec5ff"/></linearGradient></defs>'
-        '<rect width="64" height="64" rx="15" fill="url(#lg-logo)"/><path d="M16 25h8l4-6h8l4 6h8v22H16z" fill="none" '
-        'stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/><circle cx="32" cy="35" r="6.5" fill="none" stroke="#fff" '
-        'stroke-width="4.5"/></svg>')
+        '<stop offset="0" stop-color="#8b7cff"/><stop offset="1" stop-color="#3ec5ff"/></linearGradient>'
+        '<linearGradient id="lg-logo-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6cf5"/>'
+        '<stop offset="1" stop-color="#4a3fc4"/></linearGradient><clipPath id="lg-logo-c"><circle cx="32" cy="32" r="14"/></clipPath></defs>'
+        '<rect width="64" height="64" rx="15" fill="url(#lg-logo)"/>'
+        '<circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4.5"/>'
+        + "".join(f'<rect x="31" y="8.5" width="2" height="4" rx="1" fill="#fff" transform="rotate({a} 32 32)"/>' for a in range(0, 360, 45))
+        + '<g clip-path="url(#lg-logo-c)"><rect x="18" y="18" width="28" height="28" fill="#fff"/>'
+        '<path d="M14 46l12-13 7 7 5-5 12 11z" fill="url(#lg-logo-m)"/><circle cx="38" cy="26" r="3.2" fill="#3ec5ff"/></g></svg>')
 ICON_DL = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
            'stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>')
 ICON_DRAG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
@@ -195,144 +198,111 @@ PIN = ('<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s
        '<circle cx="12" cy="10" r="2.5"/></svg>')
 FOLDER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.2h8.4A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>'
 
-# ------------------------------------------------------------------ drawn "photos" (SVG scenes, 160 x 120)
+# ------------------------------------------------------------------ photos (docs/assets/photos/<key>.webp)
 
-SCENES = ["sunset", "alps", "city", "forest", "desert", "beach", "aurora", "lavender", "kyoto"]
-PLACE = {"sunset": "Biarritz", "alps": "Zermatt", "city": "Tokyo", "forest": "Vosges", "desert": "Merzouga",
-         "beach": "Bali", "aurora": "Tromsø", "lavender": "Valensole", "kyoto": "Kyoto"}
-CROPS = ["0 0 160 120", "10 6 140 105", "20 2 136 102", "0 12 140 105", "16 14 128 96", "4 0 148 111"]
-
-
-def sprite() -> str:
-    R = random.Random(11)
-    grads, s = [], {}
-
-    def lg(gid, stops, horizontal=False):
-        st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
-        x2, y2 = ("1", "0") if horizontal else ("0", "1")
-        grads.append(f'<linearGradient id="{gid}" x1="0" y1="0" x2="{x2}" y2="{y2}">{st}</linearGradient>')
-
-    lg("g-sun-sky", [(0, "#2b2257"), (.55, "#c2457a"), (.9, "#ff9d5c")])
-    lg("g-sun-sea", [(0, "#4a2d63"), (1, "#120f2a")])
-    refl = "".join(f'<rect x="{80 - w / 2}" y="{y}" width="{w}" height="1.6" rx=".8" fill="#ffc08a" opacity="{o}"/>'
-                   for y, w, o in [(82, 34, .75), (87, 26, .6), (93, 18, .5), (100, 12, .4), (108, 7, .3)])
-    s["sunset"] = ('<rect width="160" height="80" fill="url(#g-sun-sky)"/><circle cx="80" cy="76" r="15" fill="#ffd9a0"/>'
-                   f'<rect y="78" width="160" height="42" fill="url(#g-sun-sea)"/>{refl}')
-
-    lg("g-alp-sky", [(0, "#4d9cf5"), (1, "#d6ecff")])
-    lg("g-alp-lake", [(0, "#3d6e9e"), (1, "#1a3352")])
-    s["alps"] = ('<rect width="160" height="120" fill="url(#g-alp-sky)"/>'
-                 '<path d="M0 78 28 50l18 14 32-34 26 28 24-18 32 22v58H0Z" fill="#a3c1e0"/>'
-                 '<path d="m78 30-7 9 4-1 4 4 4-5 3 2zm50 10-6 7 4-1 4 3 3-4z" fill="#fff"/>'
-                 '<path d="M0 98 34 66l24 20 34-30 30 28 38-18v54H0Z" fill="#46688f"/>'
-                 '<rect y="100" width="160" height="20" fill="url(#g-alp-lake)"/>'
-                 '<rect x="30" y="104" width="40" height="1.2" fill="#fff" opacity=".35"/>'
-                 '<rect x="90" y="110" width="30" height="1.2" fill="#fff" opacity=".25"/>')
-
-    lg("g-city-sky", [(0, "#060a22"), (1, "#2c1c60")])
-    city = ['<rect width="160" height="120" fill="url(#g-city-sky)"/>',
-            '<circle cx="128" cy="24" r="16" fill="#f4efdc" opacity=".08"/><circle cx="128" cy="24" r="8" fill="#f4efdc"/>']
-    x = -2
-    while x < 160:
-        w, h = R.randint(10, 22), R.randint(34, 82)
-        city.append(f'<rect x="{x}" y="{120 - h}" width="{w}" height="{h}" fill="{R.choice(["#0d1027", "#131736", "#0a0c1f"])}"/>')
-        for wy in range(120 - h + 5, 116, 6):
-            for wx in range(x + 3, x + w - 3, 5):
-                if R.random() < .33:
-                    city.append(f'<rect x="{wx}" y="{wy}" width="2" height="2.6" fill="#ffd27a" opacity="{R.uniform(.45, .95):.2f}"/>')
-        x += w + R.randint(0, 2)
-    s["city"] = "".join(city)
-
-    lg("g-for-sky", [(0, "#eef6f0"), (1, "#a9d0bb")])
-    forest = ['<rect width="160" height="120" fill="url(#g-for-sky)"/>']
-    for base, color, size in [(72, "#8db5a1", 14), (90, "#55836b", 19), (112, "#1f4536", 26)]:
-        x = -size / 2 + R.uniform(0, size / 2)
-        while x < 170:
-            hgt = size * R.uniform(1.4, 2)
-            forest.append(f'<path d="M{x - size / 2:.1f} {base}L{x:.1f} {base - hgt:.1f}L{x + size / 2:.1f} {base}Z" fill="{color}"/>')
-            x += size * R.uniform(.55, .85)
-        forest.append(f'<rect y="{base - .5}" width="160" height="{121 - base}" fill="{color}"/>')
-        if base == 72:
-            forest.append('<rect y="58" width="160" height="16" fill="#fff" opacity=".22"/>')
-    s["forest"] = "".join(forest)
-
-    lg("g-des-sky", [(0, "#ffe6b8"), (1, "#ffad6b")])
-    s["desert"] = ('<rect width="160" height="120" fill="url(#g-des-sky)"/><circle cx="42" cy="40" r="12" fill="#fff3d6"/>'
-                   '<path d="M0 86Q40 64 80 82T160 76V120H0Z" fill="#eea055"/>'
-                   '<path d="M0 100Q50 80 100 98T160 94V120H0Z" fill="#cf7634"/>'
-                   '<path d="M0 113Q60 98 120 111T160 108V120H0Z" fill="#a85a26"/>')
-
-    lg("g-bea-sky", [(0, "#5cc9ff"), (1, "#c9f1ff")])
-    lg("g-bea-sea", [(0, "#1aa7c4"), (1, "#62e0cf")])
-    leaves = "".join(f'<ellipse cx="13" cy="0" rx="14" ry="3.4" fill="{c}" transform="rotate({a})"/>'
-                     for a, c in [(200, "#1f7d4d"), (235, "#2a9a5e"), (290, "#1f7d4d"), (330, "#2a9a5e"), (20, "#1f7d4d")])
-    s["beach"] = ('<rect width="160" height="64" fill="url(#g-bea-sky)"/><rect y="62" width="160" height="26" fill="url(#g-bea-sea)"/>'
-                  '<path d="M0 84Q80 76 160 86V120H0Z" fill="#f4dcaa"/>'
-                  '<path d="M0 84Q80 76 160 86" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>'
-                  '<path d="M122 114Q124 86 134 62" fill="none" stroke="#6b4528" stroke-width="3.2" stroke-linecap="round"/>'
-                  f'<g transform="translate(134 62)">{leaves}</g>')
-
-    lg("g-aur-sky", [(0, "#020a17"), (1, "#0b2a44")])
-    lg("g-aur-band", [(0, "#3dffb0"), (.6, "#36e6c8"), (1, "#8b7cff")], horizontal=True)
-    stars = "".join(f'<circle cx="{R.uniform(0, 160):.1f}" cy="{R.uniform(0, 70):.1f}" r="{R.uniform(.3, .8):.2f}" '
-                    f'fill="#fff" opacity="{R.uniform(.4, 1):.2f}"/>' for _ in range(46))
-    pines = "".join(f'<path d="M{x - 4} {y}L{x} {y - 13}L{x + 4} {y}Z" fill="#081624"/>'
-                    for x, y in [(18, 96), (26, 95), (112, 97), (121, 98), (140, 99)])
-    s["aurora"] = ('<rect width="160" height="120" fill="url(#g-aur-sky)"/>' + stars +
-                   '<path d="M-10 54C30 18 70 50 100 28S150 18 170 32" fill="none" stroke="url(#g-aur-band)" stroke-width="18" opacity=".32"/>'
-                   '<path d="M-10 54C30 18 70 50 100 28S150 18 170 32" fill="none" stroke="url(#g-aur-band)" stroke-width="5" opacity=".7"/>'
-                   '<path d="M-10 66C40 40 80 62 120 46S160 44 170 50" fill="none" stroke="url(#g-aur-band)" stroke-width="9" opacity=".22"/>'
-                   '<path d="M0 94Q70 84 160 96V120H0Z" fill="#dde8f4"/>' + pines)
-
-    lg("g-lav-sky", [(0, "#8fb8ff"), (.85, "#ffd3e2")])
-    rows = "".join(f'<path d="M{80 + i * 1.3:.1f} 70h.7L{80 + i * 22 + 6} 120h-12Z" fill="#a98de6" opacity=".9"/>' for i in range(-9, 10))
-    s["lavender"] = ('<rect width="160" height="72" fill="url(#g-lav-sky)"/><circle cx="120" cy="52" r="10" fill="#fff0d8" opacity=".9"/>'
-                     '<path d="M0 72Q50 62 100 68T160 66V74H0Z" fill="#6f8f6a"/>'
-                     '<rect y="70" width="160" height="50" fill="#5d3f9c"/>' + rows)
-
-    lg("g-kyo-sky", [(0, "#ffc3d3"), (1, "#fff0e8")])
-    pagoda = []
-    for i in range(5):
-        w, y = 46 - 8 * i, 108 - i * 16
-        bw = w * .6  # body of the floor, under its roof
-        pagoda.append(f'<rect x="{104 - bw / 2:.1f}" y="{y - 12}" width="{bw:.1f}" height="12" fill="#4a2a3b"/>')
-        pagoda.append(f'<path d="M{104 - w / 2} {y - 12}l5-5h{w - 10}l5 5Z" fill="#3a1f2e"/>')
-    pagoda.append('<rect x="103" y="18" width="2" height="16" fill="#3a1f2e"/>')
-    bloss = "".join(f'<circle cx="{cx + R.uniform(-14, 14):.1f}" cy="{cy + R.uniform(-9, 9):.1f}" r="{R.uniform(1.6, 3.6):.1f}" '
-                    f'fill="{R.choice(["#ff9fbd", "#ffc2d4", "#ff7fa6"])}" opacity=".95"/>'
-                    for cx, cy in [(18, 16), (44, 12), (8, 34), (150, 20)] for _ in range(12))
-    s["kyoto"] = ('<rect width="160" height="120" fill="url(#g-kyo-sky)"/><circle cx="46" cy="50" r="18" fill="#ff8fa8" opacity=".5"/>'
-                  + "".join(pagoda) + '<rect y="108" width="160" height="12" fill="#3a1f2e"/>'
-                  '<path d="M0 20Q30 24 58 10M0 36Q12 30 22 34" fill="none" stroke="#3a1f2e" stroke-width="2"/>' + bloss)
-
-    groups = "".join(f'<g id="s-{k}">{v}</g>' for k, v in s.items())
-    return (f'<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">'
-            f'<defs>{"".join(grads)}{groups}</defs></svg>')
+# The WebP files are the only copy of the photos: the build reads them in place (to add one, drop <key>.webp there,
+# at most ~1100 px wide, and list it below). The page crops each frame itself (object-fit), so they stay uncropped.
+PHOTO_DIR = OUT / "assets" / "photos"
+# key: (city shown on captions or None, country key or None, tone)
+# tone drives where a photo goes: "night" / "violet" / "blue" sit with the site's dark violet-to-blue palette
+PHOTOS = {
+    "chongqing-pagoda": ("Chongqing", "china", "night"),
+    "chongqing-rain": ("Chongqing", "china", "night"),
+    "chongqing-bridge": ("Chongqing", "china", "night"),
+    "chongqing-hotpot": ("Chongqing", "china", "warm"),
+    "china-lanterns": (None, "china", "night"),
+    "china-beijing": ("Beijing", "china", "warm"),
+    "china-watertown": (None, "china", "blue"),
+    "china-alley": (None, "china", "warm"),
+    "valensole-field": ("Valensole", "france", "violet"),
+    "valensole-hat": ("Valensole", "france", "violet"),
+    "valensole-village": ("Valensole", "france", "blue"),
+    "tromso-harbour": ("Tromsø", "norway", "night"),
+    "tromso-boats": ("Tromsø", "norway", "night"),
+    "tromso-bridge": ("Tromsø", "norway", "night"),
+    "tromso-fjord": ("Tromsø", "norway", "night"),
+    "annecy-pier": ("Annecy", "france", "blue"),
+    "annecy-lake": ("Annecy", "france", "blue"),
+    "alps": (None, "france", "blue"),
+    "corsica-islands": ("Ajaccio", "france", "blue"),
+    "corsica-bonifacio": ("Bonifacio", "france", "blue"),
+    "forest": (None, None, "green"),
+    "paris-eiffel": ("Paris", "france", "blue"),
+    "paris-bridge": ("Paris", "france", "warm"),
+    "toulouse": ("Toulouse", "france", "warm"),
+    "toulouse-sunset": ("Toulouse", "france", "warm"),
+    "grand-canyon": ("Grand Canyon", "usa", "warm"),
+    "new-york": ("New York", "usa", "warm"),
+    "taipei": ("Taipei", "taiwan", "night"),
+}
+BAND = "night_panel"  # Chongqing by night, behind "Your photos never leave your PC"
+PORTRAIT: set[str] = set()  # filled by check_photos()
 
 
-def pic(scene: str, cls: str = "r43", cap: str = "", flip: bool = False, crop: str = CROPS[0], attrs: str = "") -> str:
-    st = ' style="transform:scaleX(-1)"' if flip else ""
-    return (f'<figure class="ph {cls}"{attrs}><svg viewBox="{crop}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"{st}>'
-            f'<use href="#s-{scene}"/></svg>{f"<figcaption>{cap}</figcaption>" if cap else ""}</figure>')
+def check_photos() -> None:
+    """Every listed photo must exist; note the portrait ones (they get tall tiles)."""
+    missing = [k for k in [*PHOTOS, BAND] if not (PHOTO_DIR / f"{k}.webp").exists()]
+    if missing:
+        raise SystemExit(f"missing photos in {PHOTO_DIR}: {', '.join(missing)}")
+    for key in PHOTOS:
+        with Image.open(PHOTO_DIR / f"{key}.webp") as img:
+            if img.height > img.width:
+                PORTRAIT.add(key)
 
+
+def pic(key: str, root: str, cls: str = "r43", cap: str = "", pos: str = "50% 50%", zoom: float = 1,
+        attrs: str = "", lazy: bool = True) -> str:
+    style = f"object-position:{pos}" + (f";transform:scale({zoom})" if zoom != 1 else "")
+    load = 'loading="lazy" ' if lazy else ""
+    return (f'<figure class="ph {cls}"{attrs}><img src="{root}assets/photos/{key}.webp" alt="" '
+            f'{load}decoding="async" style="{style}">'
+            f'{f"<figcaption>{cap}</figcaption>" if cap else ""}</figure>')
+
+
+# a few framings of the same photo, so repeated thumbnails read as different shots
+FRAMES = [("50% 50%", 1), ("30% 40%", 1.15), ("70% 60%", 1.2), ("45% 70%", 1.1), ("60% 30%", 1.25), ("20% 55%", 1.1)]
+
+CLOSE_UPS = [("25% 75%", 1.8), ("75% 30%", 1.7), ("35% 40%", 1.9), ("65% 70%", 1.75)]
 
 # ------------------------------------------------------------------ page blocks
 
-def mosaic() -> str:
+
+def mosaic(root: str) -> str:
+    """Hero wall: mostly night, violet and blue photos, in tune with the page; warm ones for contrast."""
     R = random.Random(3)
-    cols, prev = [], None
-    for _ in range(5):
+    weight = {"night": 4, "violet": 4, "blue": 3, "warm": 1, "green": 1}
+    place = lambda k: PHOTOS[k][0] or k  # Tromsø's four auroras count as one look
+
+    def column(banned: set[str], seen: set[str]) -> list[str]:
+        """7 different photos, none from a place in the column beside it nor already in the one after, never the same
+        place twice in a row (the column loops, so its last tile also touches its first)."""
+        while True:
+            pool, picked = [k for k in PHOTOS if place(k) not in banned and k not in seen], []
+            while len(picked) < 7 and pool:
+                ok = [k for k in pool if not picked or place(k) != place(picked[-1])]
+                if not ok:
+                    break
+                k = R.choices(ok, [weight[PHOTOS[x][2]] for x in ok])[0]
+                picked.append(k)
+                pool.remove(k)
+            if len(picked) == 7 and place(picked[0]) != place(picked[-1]):
+                return picked
+
+    cols, picked = [], []
+    for c in range(5):  # neighbouring columns share no place, and a photo comes back at most every third column
+        keys = column({place(k) for k in picked[c - 1]} if c else set(), set(picked[c - 2]) if c > 1 else set())
+        picked.append(keys)
         tiles = []
-        for _ in range(7):
-            sc = R.choice([x for x in SCENES if x != prev])
-            prev = sc
-            cap = f"{PIN}{PLACE[sc]} · {R.choice([2019, 2021, 2022, 2023, 2024, 2025])}" if R.random() < .3 else ""
-            tiles.append(pic(sc, R.choice(["r43", "r34", "r11", "r43"]), cap, R.random() < .5, R.choice(CROPS)))
+        for k in keys:
+            city = PHOTOS[k][0]
+            cap = f"{PIN}{city} · {R.choice([2019, 2021, 2022, 2023, 2024, 2025])}" if city and R.random() < .3 else ""
+            cls = "r34" if k in PORTRAIT else R.choice(["r43", "r11", "r43"])
+            tiles.append(pic(k, root, cls, cap, lazy=False))
         cols.append('<div class="col">' + "".join(tiles) * 2 + "</div>")
     return "".join(cols)
 
 
-def before() -> str:
+def before(root: str) -> str:
     R = random.Random(5)
 
     def fname() -> str:
@@ -342,41 +312,52 @@ def before() -> str:
                          f"DSC0{R.randint(1000, 9999)}.JPG", f"IMG_{R.randint(1000, 9999)}.HEIC", f"Screenshot_{y}{m:02}{d:02}-{t}.png",
                          f"IMG_{y}{m:02}{d:02}_{t} (1).jpg", f"VID_{y}{m:02}{d:02}_{t}.mp4"])
 
-    tiles = [pic(R.choice(SCENES), "r43", html.escape(fname()), R.random() < .5, R.choice(CROPS),
-                 f' style="--r:{R.uniform(-7, 7):.1f}deg;--x:{R.uniform(-6, 6):.0f}px;--y:{R.uniform(-6, 6):.0f}px"')
-             for _ in range(32)]
+    keys = list(PHOTOS)
+    R.shuffle(keys)
+    tiles = [pic(keys[i % len(keys)], root, "r43", html.escape(fname()), *FRAMES[i // len(keys) * 2 % len(FRAMES)],
+                 attrs=f' style="--r:{R.uniform(-7, 7):.1f}deg;--x:{R.uniform(-6, 6):.0f}px;--y:{R.uniform(-6, 6):.0f}px"')
+             for i in range(32)]
     return f'<div class="mess">{"".join(tiles)}</div>'
 
 
-FOLDERS = [("2024", "japan", "Kyoto", "kyoto", 214), ("2024", "france", "Valensole", "lavender", 96),
-           ("2023", "morocco", "Merzouga", "desert", 58), ("2023", "norway", "Tromsø", "aurora", 131)]
+# same cities as the polaroids and the GPS example: one folder per trip, its own photos inside
+FOLDERS = [("2025", "china", "Chongqing", ["chongqing-pagoda", "chongqing-bridge", "chongqing-rain", "chongqing-hotpot"], 214),
+           ("2024", "france", "Valensole", ["valensole-field", "valensole-hat", "valensole-village"], 96),
+           ("2023", "france", "Annecy", ["annecy-pier", "annecy-lake", "alps"], 58),
+           ("2023", "norway", "Tromsø", ["tromso-fjord", "tromso-harbour", "tromso-bridge", "tromso-boats"], 131)]
 
 
-def after(t: dict) -> str:
+def after(t: dict, root: str) -> str:
     out = []
-    for i, (year, country, city, sc, n) in enumerate(FOLDERS):
-        thumbs = "".join(pic(sc, "r43", "", k % 2 == 1, CROPS[(k + i) % len(CROPS)]) for k in range(8))
+    for year, country, city, keys, n in FOLDERS:
+        thumbs = ""
+        for k in range(8):  # few photos per city: repeats come in another order, as close-ups of another part
+            i, again = k % len(keys), k // len(keys)
+            key = (keys if again % 2 == 0 else keys[::-1])[i]
+            thumbs += pic(key, root, "r43", "", *(("50% 50%", 1) if not again else CLOSE_UPS[(i + again) % len(CLOSE_UPS)]))
         out.append(f'<div class="folder"><header>{FOLDER}<b>{year}</b>›<span>{t["countries"][country]}</span>›<b>{city}</b>'
                    f'<span class="cnt">{n} {t["photos"]}</span></header><div class="thumbs">{thumbs}</div></div>')
     return f'<div class="vault">{"".join(out)}</div>'
 
 
-def fan(t: dict) -> str:
-    cards = [("kyoto", "japan", "Kyoto", 214, -12, "20%", "52%"), ("lavender", "france", "Valensole", 96, -4, "40%", "42%"),
-             ("aurora", "norway", "Tromsø", 131, 5, "60%", "55%"), ("desert", "morocco", "Merzouga", 58, 12, "80%", "45%")]
-    return "".join(
-        f'<figure class="polaroid" style="--r:{r}deg;--x:{x};--y:{y}">{pic(sc, "r11", crop=CROPS[1])}'
-        f'<figcaption>{city}<small>{t["countries"][c]} · {n}</small></figcaption></figure>'
-        for sc, c, city, n, r, x, y in cards)
-
-
-def similar(t: dict) -> str:
+def fan(t: dict, root: str) -> str:
+    cards = [("chongqing-pagoda", "50% 45%", 214, -12, "20%", "52%"), ("valensole-field", "50% 60%", 96, -4, "40%", "42%"),
+             ("tromso-harbour", "50% 30%", 131, 5, "60%", "55%"), ("grand-canyon", "40% 50%", 58, 12, "80%", "45%")]
     out = []
-    for i, crop in enumerate(["6 4 150 112", "0 0 160 120", "12 8 146 110", "2 10 148 111"]):  # one burst, slightly reframed
+    for key, pos, n, r, x, y in cards:
+        city, c, _ = PHOTOS[key]
+        out.append(f'<figure class="polaroid" style="--r:{r}deg;--x:{x};--y:{y}">{pic(key, root, "r11", pos=pos)}'
+                   f'<figcaption>{city}<small>{t["countries"][c]} · {n}</small></figcaption></figure>')
+    return "".join(out)
+
+
+def similar(t: dict, root: str) -> str:
+    out = []
+    # one burst at sunset in Toulouse, slightly reframed from shot to shot
+    for i, (pos, zoom) in enumerate([("44% 52%", 1.06), ("50% 50%", 1), ("56% 46%", 1.1), ("48% 58%", 1.08)]):
         best = i == 1
-        out.append(f'<figure class="ph r34 {"best" if best else "aside"}"><svg viewBox="{crop}" preserveAspectRatio="xMidYMid slice" '
-                   f'aria-hidden="true"><use href="#s-sunset"/></svg>'
-                   f'<span class="chip">{t["sim_best"] if best else t["sim_aside"]}</span></figure>')
+        out.append(pic("toulouse-sunset", root, f'r34 {"best" if best else "aside"}', pos=pos, zoom=zoom)
+                   .replace("</figure>", f'<span class="chip">{t["sim_best"] if best else t["sim_aside"]}</span></figure>'))
     return "".join(out)
 
 
@@ -419,22 +400,20 @@ def og_image(t: dict, path: Path) -> None:
     # a tilted wall of "photos" on the right
     tiles = Image.new("RGBA", (760, 1000), (0, 0, 0, 0))
     td = ImageDraw.Draw(tiles)
-    palettes = [((43, 34, 87), (255, 157, 92)), ((77, 156, 245), (214, 236, 255)), ((6, 10, 34), (44, 28, 96)),
-                ((238, 246, 240), (85, 131, 107)), ((255, 230, 184), (207, 118, 52)), ((92, 201, 255), (26, 167, 196)),
-                ((2, 10, 23), (61, 255, 176)), ((143, 184, 255), (93, 63, 156)), ((255, 195, 211), (58, 31, 46))]
     R = random.Random(2)
+    keys = [k for k in PHOTOS if PHOTOS[k][2] in ("night", "violet", "blue")]
+    R.shuffle(keys)
+    i = 0
     for c in range(4):
         y = -R.randint(0, 120)
         while y < 1000:
             h = R.choice([140, 180, 220])
-            top, bot = R.choice(palettes)
-            x0 = 20 + c * 185
-            for k in range(h):
-                f = k / h
-                td.line([(x0, y + k), (x0 + 165, y + k)], fill=tuple(int(top[i] + (bot[i] - top[i]) * f) for i in range(3)) + (255,))
+            src = Image.open(PHOTO_DIR / f"{keys[i % len(keys)]}.webp").convert("RGB")
+            tiles.paste(ImageOps.fit(src, (165, h), Image.LANCZOS), (20 + c * 185, y))
+            i += 1
             y += h + 18
     tiles = tiles.rotate(9, resample=Image.BICUBIC, expand=True)
-    img.paste(tiles, (560, -260), tiles)
+    img.paste(tiles, (620, -260), tiles)
     # fade the wall into the background on the left
     fade = Image.new("L", (W, H), 0)
     fd = ImageDraw.Draw(fade)
@@ -475,7 +454,8 @@ def main() -> None:
     (OUT / "fr").mkdir(exist_ok=True)
     shutil.copy(SRC / "site.css", OUT / "assets" / "site.css")
     template = (SRC / "page.html").read_text(encoding="utf-8")
-    shared = {"sprite": sprite(), "mosaic": mosaic(), "before": before(), "logo": LOGO, "icon_dl": ICON_DL,
+    check_photos()
+    shared = {"logo": LOGO, "icon_dl": ICON_DL,
               "icon_drag": ICON_DRAG, "icon_arrow": ICON_ARROW, "version": version, "dl": dl, "repo": repo,
               "url_en": urls["en"], "url_fr": urls["fr"]}
 
@@ -490,8 +470,10 @@ def main() -> None:
                   "url": urls[lang], "root": root, "home": f"{root}{'' if lang == 'en' else 'fr/'}", "og_image": og,
                   "meta": t["meta"].format(v=version), "lang_switch": switch,
                   "other_url": f"{root}{'' if other == 'en' else 'fr/'}", "other_lang": other, "other_name": T[other]["name"],
-                  "toast": T[other]["toast"], "after": after(t), "fan": fan(t), "similar": similar(t), "faq": faq_html(t),
-                  "gps_to": f'{t["countries"]["japan"]} › Kyoto',
+                  "mosaic": mosaic(root), "before": before(root), "after": after(t, root),
+                  "fan": fan(t, root), "similar": similar(t, root), "faq": faq_html(t),
+                  "band": f'<img src="{root}assets/photos/{BAND}.webp" alt="" loading="lazy" decoding="async">',
+                  "gps_to": f'{t["countries"]["china"]} › Chongqing',
                   "stats": "".join(f'<div class="stat"><b class="grad">{b}</b><span>{s}</span></div>' for b, s in t["stats"]),
                   "pills": "".join(f"<span>{ICON_CHECK}{p}</span>" for p in t["pills"]),
                   "steps": "".join(f'<div class="step"><b>{a}</b><span>{b}</span></div>' for a, b in t["steps"]),
@@ -517,7 +499,9 @@ def main() -> None:
 
     app_icon(180).save(OUT / "apple-touch-icon.png")
     shutil.copy(ROOT / "assets" / "photovault.ico", OUT / "favicon.ico")
-    (OUT / "favicon.svg").write_text(LOGO.replace(' aria-hidden="true"', ' xmlns="http://www.w3.org/2000/svg"'), encoding="utf-8")
+    logo_file = LOGO.replace(' aria-hidden="true"', ' xmlns="http://www.w3.org/2000/svg"')
+    (OUT / "favicon.svg").write_text(logo_file, encoding="utf-8")
+    (ROOT / "web" / "logo.svg").write_text(logo_file, encoding="utf-8")  # the app shows the same logo
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     print(f"built {OUT} for {base}  (version {version})")
 
